@@ -108,7 +108,7 @@ export function mountPattern(section, store, engine) {
 
   // BPM arrastrando el número (3 px por BPM) y con flechas
   let bd = null;
-  bpmEl.addEventListener('pointerdown', e => { bd = { y: e.clientY, start: store.get().bpm }; bpmEl.setPointerCapture(e.pointerId); });
+  bpmEl.addEventListener('pointerdown', e => { bd = { y: e.clientY, start: store.get().bpm }; try { bpmEl.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado */ }; });
   bpmEl.addEventListener('pointermove', e => { if (bd) store.update(p => setBpm(p, bd.start + (bd.y - e.clientY) / 3), 'bpm'); });
   bpmEl.addEventListener('pointerup', () => { bd = null; });
   bpmEl.addEventListener('pointercancel', () => { bd = null; });
