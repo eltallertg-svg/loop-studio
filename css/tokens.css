@@ -1,0 +1,17 @@
+:root{
+  --kick:#F2A93B; --snare:#4C8DF6; --hat:#4FC3A1; --perc:#A98BF0; --bass:#F07A6A; --synth:#E6CF4E;
+  --amber:#F2A93B; --blue:#4C8DF6; --red:#E5484D;
+  --font:'Urbanist', system-ui, -apple-system, sans-serif;
+}
+.theme-dark{
+  --bg:#16171A; --surface:#202125; --surface2:#2A2B30; --line:rgba(255,255,255,.09);
+  --ink:#F3F1EC; --muted:#8E8F95; --step:#25262B; --stepBeat:#2E2F35; --navbg:#0A0A0B; --navink:#F3F1EC;
+  --pillActiveBg:#F3F1EC; --pillActiveInk:#16171A;
+  --glow:radial-gradient(120% 60% at 105% -8%, rgba(242,169,59,.22), rgba(242,169,59,.06) 40%, transparent 65%);
+}
+.theme-light{
+  --bg:#EDEBE6; --surface:#FFFFFF; --surface2:#F3F1EC; --line:rgba(18,19,22,.12);
+  --ink:#131417; --muted:#7B7B80; --step:#EFEDE8; --stepBeat:#E3E0D9; --navbg:#131417; --navink:#F3F1EC;
+  --pillActiveBg:#131417; --pillActiveInk:#F3F1EC;
+  --glow:radial-gradient(110% 55% at 108% -6%, rgba(242,169,59,.95), rgba(240,196,100,.45) 40%, transparent 70%);
+}
