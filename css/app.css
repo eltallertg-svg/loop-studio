@@ -132,6 +132,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outl
 .eq .hd{fill:var(--surface);stroke:var(--c);stroke-width:2.5;cursor:grab}
 .eq-bands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .eq-bands div{background:var(--surface2);border-radius:16px;padding:10px 12px;font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
+.eq-bands span{display:block;font-size:11px;margin-top:2px}
 .eq-bands b{display:block;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
 
 /* navegación */

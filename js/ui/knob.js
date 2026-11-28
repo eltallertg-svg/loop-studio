@@ -40,7 +40,7 @@ export function createKnob({ path, label, def, bipolar = false, color }, store) 
     if (now - lastTap < 300) { set(def); lastTap = 0; return; }
     lastTap = now;
     drag = { x: e.clientX, y: e.clientY, start: get(store.get(), path) };
-    knob.setPointerCapture(e.pointerId);
+    try { knob.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado */ };
     el.classList.add('active');
   });
   knob.addEventListener('pointermove', e => {
