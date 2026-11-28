@@ -1,6 +1,6 @@
 // Motor: canales Tone (EQ, filtro, pan, envío a reverb), transporte con swing, desbloqueo en iPhone y medidores.
 import { CHANNELS, DRUMS, isAudible, commitQueuedPattern } from '../state.js';
-import { BASS_ROWS, SYNTH_ROWS, toneHz, panValue } from '../music.js';
+import { BASS_ROWS, SYNTH_ROWS, toneHz, panValue, softClipCurve } from '../music.js';
 import { createVoices } from './voices.js';
 
 const RAMP = .02;
@@ -19,15 +19,20 @@ export function createEngine(store) {
   const T = window.Tone;
   let built = false, unlocked = false, playing = false, pos = -1, silentEl = null;
   const chans = {}, meters = {}, stepCbs = [];
-  let voices, master;
+  let voices, master, peakAn;
 
   function build() {
     if (built) return;
     built = true;
-    const limiter = new T.Limiter(-1).toDestination();
-    master = new T.Gain(.9).connect(limiter);
+    // Margen en el maestro + compresor + recorte suave final: la salida nunca supera 0 dBFS.
+    const clip = new T.WaveShaper(softClipCurve(), 4096).toDestination();
+    const limiter = new T.Limiter(-6).connect(clip);
+    master = new T.Gain(.5).connect(limiter);
     meters.master = new T.Meter({ normalRange: true });
-    master.connect(meters.master);
+    clip.connect(meters.master);
+    peakAn = T.getContext().rawContext.createAnalyser();
+    peakAn.fftSize = 2048;
+    T.connect(clip, peakAn);
     const reverb = new T.Reverb({ decay: 2.4, wet: 1 }).connect(master);
     for (const ch of CHANNELS) {
       const gain = new T.Gain(0);
@@ -116,6 +121,11 @@ export function createEngine(store) {
       stepCbs.forEach(cb => cb(-1));
     },
     isPlaying: () => playing,
+    peak() {
+      if (!peakAn) return 0;
+      const b = new Float32Array(peakAn.fftSize); peakAn.getFloatTimeDomainData(b);
+      let m = 0; for (const v of b) m = Math.max(m, Math.abs(v)); return m;
+    },
     onStep(cb) { stepCbs.push(cb); },
     level: ch => (meters[ch] ? Math.min(1, meters[ch].getValue()) : 0),
     async preview(ch, row) {
