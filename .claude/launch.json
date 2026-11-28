@@ -17,13 +17,8 @@
       "name": "app",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5180",
-        "--bind",
-        "127.0.0.1",
-        "--directory",
-        "app"
+        "tools/serve.py",
+        "5180"
       ],
       "port": 5180,
       "autoPort": false

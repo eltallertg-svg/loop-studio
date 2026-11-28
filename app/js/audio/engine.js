@@ -106,8 +106,7 @@ export function createEngine(store) {
     unlock,
     async start() {
       await unlock();
-      const p = store.get();
-      commitQueuedPattern(p);
+      if (store.get().queued) store.update(p => commitQueuedPattern(p), 'pattern');
       pos = -1; playing = true;
       const tr = T.getTransport();
       tr.position = 0;
