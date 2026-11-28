@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "maqueta", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "5174", "--directory", "maqueta"], "port": 5174 }
+  ]
+}
