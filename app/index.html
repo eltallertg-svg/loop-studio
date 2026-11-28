@@ -1,13 +1,19 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Prueba motor</title></head>
-<body><button id="go">Reproducir</button><button id="stop">Parar</button>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16171A">
+<title>Loop Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"></div>
 <script src="vendor/tone.js"></script>
-<script type="module">
-import { createProject, createStore } from './js/state.js';
-import * as A from './js/state.js';
-import { createEngine } from './js/audio/engine.js';
-const store = createStore(createProject());
-const engine = createEngine(store);
-window.__store = store; window.__engine = engine; window.__A = A; window.__steps = [];
-engine.onStep(s => window.__steps.push(s));
-go.onclick = () => engine.start(); stop.onclick = () => engine.stop();
-</script></body></html>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
