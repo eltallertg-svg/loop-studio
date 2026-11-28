@@ -80,9 +80,9 @@ export function createEngine(store) {
     T.getDraw().schedule(() => { if (playing) stepCbs.forEach(cb => cb(s)); }, time);
   }
 
-  async function unlock() {
-    await T.start();
-    build();
+  // Debe llamarse desde un gesto del usuario. Lo síncrono va primero: iOS solo concede el permiso
+  // de audio dentro del propio gesto (touchend/pointerup/click).
+  function unlock() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* no soportado */ }
     if (!silentEl) {
       silentEl = document.createElement('audio');
@@ -90,13 +90,17 @@ export function createEngine(store) {
       silentEl.loop = true;
       silentEl.setAttribute('playsinline', '');
     }
-    silentEl.play().catch(() => {});
+    if (silentEl.paused) silentEl.play().catch(() => {});
+    const started = T.start();
+    build();
     unlocked = true;
+    return started.catch(() => {});
   }
 
-  document.addEventListener('pointerdown', () => {
-    if (!unlocked || T.getContext().state !== 'running') unlock();
-  }, { capture: true });
+  const needsUnlock = () => !unlocked || T.getContext().state !== 'running' || (silentEl && silentEl.paused);
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click']) {
+    document.addEventListener(ev, () => { if (needsUnlock()) unlock(); }, { capture: true, passive: true });
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && T.getContext().state !== 'running') T.getContext().resume().catch(() => {});
   });

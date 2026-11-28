@@ -53,9 +53,15 @@ function build(screen, store) {
   }
 
   svg.addEventListener('pointerdown', e => {
-    const h = e.target.closest('[data-hd]');
-    if (!h) return;
-    st.drag = +h.dataset.hd;
+    // Zona táctil amplia: se coge el asa más cercana dentro de 30 px, aunque el dedo no caiga encima.
+    const r = svg.getBoundingClientRect(), bands = store.get().mix[st.ch].eq;
+    let best = null, bestD = 30;
+    bands.forEach((b, i) => {
+      const d = Math.hypot(e.clientX - (r.left + freqToX(b.f) / EQ_W * r.width), e.clientY - (r.top + gainToY(b.g) / EQ_H * r.height));
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best === null) return;
+    st.drag = best;
     try { svg.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado */ };
   });
   svg.addEventListener('pointermove', e => {
