@@ -1,0 +1,13 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Prueba motor</title></head>
+<body><button id="go">Reproducir</button><button id="stop">Parar</button>
+<script src="vendor/tone.js"></script>
+<script type="module">
+import { createProject, createStore } from './js/state.js';
+import * as A from './js/state.js';
+import { createEngine } from './js/audio/engine.js';
+const store = createStore(createProject());
+const engine = createEngine(store);
+window.__store = store; window.__engine = engine; window.__A = A; window.__steps = [];
+engine.onStep(s => window.__steps.push(s));
+go.onclick = () => engine.start(); stop.onclick = () => engine.stop();
+</script></body></html>
