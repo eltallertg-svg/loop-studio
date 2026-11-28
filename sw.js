@@ -1,5 +1,6 @@
-// Caché sin conexión: primero caché para los archivos propios; la fuente se guarda la primera vez que se descarga.
-const CACHE = 'ls-v1';
+// Caché sin conexión: los archivos propios van primero a la red (siempre la última versión) y caen a la caché sin conexión;
+// la fuente va primero a la caché.
+const CACHE = 'ls-v2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'vendor/tone.js',
   'css/tokens.css', 'css/app.css',
@@ -23,8 +24,13 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (url.origin !== location.origin && !isFont) return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-    if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+  const save = res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
     return res;
-  })));
+  };
+  if (isFont) {
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(save)));
+  } else {
+    e.respondWith(fetch(e.request).then(save).catch(() => caches.match(e.request).then(hit => hit || caches.match('index.html'))));
+  }
 });

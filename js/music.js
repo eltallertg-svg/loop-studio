@@ -14,7 +14,7 @@ export const tuneRatio = v => 2 ** ((v - .5) * 2);
 export const decayMult = v => .3 + v * 1.4;
 export const toneHz = v => 200 * 100 ** v;
 export const cutoffHz = (v, kind) => kind === 'bass' ? 200 + v * v * 4000 : 300 + v * v * 7000;
-export const resQ = (v, kind) => kind === 'bass' ? .5 + v * 18 : .3 + v * 15;
+export const resQ = (v, kind) => kind === 'bass' ? .5 + v * 11.5 : .3 + v * 11.7;
 export const panValue = v => (v - .5) * 2;
 export const gainToDb = v => v <= .001 ? -Infinity : 20 * Math.log10(v);
 
@@ -34,4 +34,11 @@ export function formatKnob(path, v) {
     return (st > 0 ? '+' : st < 0 ? MINUS : '') + Math.abs(st) + ' st';
   }
   return Math.round(v * 100) + '%';
+}
+
+// Curva para WaveShaper: casi lineal con señal baja, satura suave y nunca pasa de 0,98 (≈ −0,2 dBFS).
+export function softClipCurve(n = 2049) {
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = .98 * Math.tanh(x / .98); }
+  return Array.from(c);
 }
