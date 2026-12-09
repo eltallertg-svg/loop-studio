@@ -113,3 +113,29 @@ test('el sampler y los pads con muestra se guardan con su audio', () => {
   assert.equal(session.tracks[0].pads.snare.buf, b2);
   assert.equal(session.tracks[0].pads.snare.name, 'Palmada');
 });
+
+test('se guardan la tonalidad y el audio original de una toma afinada', () => {
+  const s = demo(), orig = fakeBuf(.1), fixed = fakeBuf(.2);
+  s.key = { root: 7, minor: false };
+  s.tracks.at(-1).cells[2] = { name: 'Voz', buf: fixed, orig, bpm: 112, tune: { amount: .8, speed: .3, scale: 'key' }, _chords: [] };
+  const { doc, audios } = toProject(s);
+  const json = JSON.parse(JSON.stringify(doc)), cell = json.tracks.at(-1).cells[2];
+  assert.deepEqual(json.key, { root: 7, minor: false });
+  assert.equal(cell._chords, undefined); assert.equal(cell.orig, undefined);
+  assert.equal(audios.get(cell.origAudio), orig);
+  const { session } = fromProject(json, audios);
+  assert.deepEqual(session.key, { root: 7, minor: false });
+  const back = session.tracks.at(-1).cells[2];
+  assert.equal(back.buf, fixed); assert.equal(back.orig, orig); assert.equal(back.tune.amount, .8);
+  assert.deepEqual(emptyProjectSession().key, { root: 9, minor: true });
+});
+
+test('los datos internos de una casilla (_algo) no se guardan ni se copian', async () => {
+  const { cloneLoop } = await import('../js/desk/model.js');
+  const orig = fakeBuf(.1), c = { name: 'Voz', buf: fakeBuf(.2), orig, bpm: 112, _f0: new Float32Array(3), _f0src: orig, _chords: [] };
+  const k = cloneLoop(c);
+  assert.equal(k.orig, orig); assert.equal(k._f0, undefined); assert.equal(k._chords, undefined);
+  const s = demo(); s.tracks.at(-1).cells[3] = c;
+  const json = JSON.parse(JSON.stringify(toProject(s).doc)).tracks.at(-1).cells[3];
+  assert.deepEqual(Object.keys(json).filter(x => x.startsWith('_')), []);
+});

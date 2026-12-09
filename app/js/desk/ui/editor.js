@@ -15,6 +15,7 @@ export function mountEditor(app, main, side) {
     const t = session.tracks[app.sel.t], c = t.cells[app.sel.s], col = cssv(t.c);
     const scene = session.scenes[app.sel.s] || 'Escena libre', isInst = t.type === 'inst', isSmp = t.inst === 'sampler';
     if (!isSmp && app.edTab === 'sample') app.edTab = 'keys';
+    const isAud = t.type === 'audio' && c && (c.buf || c.gen), tuneTab = isAud && app.edTab === 'tune';
     const keys = isInst && app.edTab === 'keys', smpTab = isSmp && app.edTab === 'sample';
     main.style.setProperty('--c', col); side.style.setProperty('--c', col);
     main.innerHTML = `<div class="ed-head"><span class="chip" style="background:${col}"></span>
@@ -23,7 +24,9 @@ export function mountEditor(app, main, side) {
       <div class="tools">
         ${isInst ? `<div class="seg sm" id="edSeg">${isSmp ? `<button data-e="sample" class="${smpTab ? 'on' : ''}">Muestra</button>` : ''}<button data-e="keys" class="${keys ? 'on' : ''}">Teclado</button><button data-e="notes" class="${keys || smpTab ? '' : 'on'}">Notas</button></div>
           ${smpTab ? '' : '<button class="pill" id="octDn" title="Z">− Octava</button><button class="pill" id="octUp" title="X">+ Octava</button>'}` : ''}
-        ${c && t.type === 'audio' && (c.buf || c.gen) ? '<button class="pill" id="toSmp" title="Crea una pista de Sampler con este audio troceado en golpes">Trocear en un Sampler</button>' : ''}
+        ${isAud ? `<div class="seg sm" id="audSeg"><button data-e="wave" class="${tuneTab ? '' : 'on'}">Audio</button><button data-e="tune" class="${tuneTab ? 'on' : ''}">Afinar</button></div>
+          <button class="pill" id="sepBtn" title="Separa batería, bajo, voz y resto en pistas nuevas">${app.separating ? 'Separando…' : 'Separar pistas'}</button>
+          <button class="pill" id="toSmp" title="Crea una pista de Sampler con este audio troceado en golpes">Trocear en un Sampler</button>` : ''}
         ${c && t.type !== 'audio' && !keys && !smpTab ? '<button class="pill" id="clr">Borrar</button>' : ''}
       </div></div>`;
     if (isInst) {
@@ -36,6 +39,8 @@ export function mountEditor(app, main, side) {
       if (!smpTab) { $('#octDn', main).onclick = () => shift(-12); $('#octUp', main).onclick = () => shift(12); }
     }
     const toSmp = $('#toSmp', main); if (toSmp) toSmp.onclick = () => app.sliceToSampler(t, c);
+    $$('#audSeg button', main).forEach(b => b.onclick = () => { app.edTab = b.dataset.e; app.renderEditor(); });
+    const sep = $('#sepBtn', main); if (sep) sep.onclick = () => { app.separateCell(t, c); app.renderEditor(); };
     const clr = $('#clr', main);
     if (clr) clr.onclick = () => { if (t.type === 'drums') DRUM_LANES.forEach(([k]) => c.lanes[k].fill(0)); else c.notes = []; app.redrawClips(t); app.renderEditor(); };
 
@@ -43,6 +48,7 @@ export function mountEditor(app, main, side) {
     else if (keys) keyboard(t);
     else if (!c && t.input) inputPanel(t);
     else if (!c) emptyPanel(t);
+    else if (t.type === 'audio' && tuneTab) app.tunePanel(main, t, c);
     else if (t.type === 'audio') wave(t, c, col);
     else if (t.type === 'drums') steps(t, c);
     else roll(t, c);
@@ -73,7 +79,7 @@ export function mountEditor(app, main, side) {
   }
 
   function wave(t, c, col) {
-    main.insertAdjacentHTML('beforeend', `<div class="wave-big"><canvas></canvas><span class="ph"></span></div>
+    main.insertAdjacentHTML('beforeend', `<div class="wave-big"><canvas></canvas><span class="ph"></span></div>${app.chordStrip(t, c)}
       <div class="wave-info"><span>Duración <b>1 compás</b></span><span>Se ajusta solo al tempo <b>${session.bpm} BPM</b></span><span>Original <b>${Math.round(c.bpm || GEN_BPM)} BPM</b></span></div>`);
     const cv = $('.wave-big canvas', main);
     requestAnimationFrame(() => { if (cv.isConnected) drawMini(cv, c, 'audio', col); });
@@ -102,6 +108,7 @@ export function mountEditor(app, main, side) {
   let drag = null;
   function roll(t, c) {
     if (!c._fit) { t.low = fitRange(c.notes, t.low, ROWS); c._fit = true; }
+    main.insertAdjacentHTML('beforeend', app.chordStrip(t, c));
     const lo = t.low, el = document.createElement('div'); el.className = 'roll';
     let html = '';
     for (let r = 0; r < ROWS; r++) {
@@ -118,13 +125,13 @@ export function mountEditor(app, main, side) {
         try { el.setPointerCapture(e.pointerId); } catch {}
         if (!engine.isPlaying()) { const h = engine.noteOn(t, m); setTimeout(() => h.off(), 250); }
       }
-      paintRoll(); app.redrawClips(t);
+      paintRoll(); app.redrawClips(t); app.updateChords();
     });
     el.addEventListener('pointermove', e => {
       if (!drag) return;
       const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('.rc'); if (!b) return;
       const before = drag.l; resizeNote(drag, +b.dataset.i);
-      if (drag.l !== before) { paintRoll(); app.redrawClips(t); }
+      if (drag.l !== before) { paintRoll(); app.redrawClips(t); app.updateChords(); }
     });
     const end = () => { drag = null; };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);

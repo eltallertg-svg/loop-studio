@@ -56,10 +56,10 @@ export const LIBRARY = {
 
 /** Copia profunda de un loop; el búfer de audio (si lo hay) se comparte. */
 export function cloneLoop(item) {
-  const { buf, ...rest } = item;
-  const c = JSON.parse(JSON.stringify(rest));
-  delete c._fit;
+  const { buf, orig, ...all } = item;
+  const c = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('_')))));
   if (buf) c.buf = buf;
+  if (orig) c.orig = orig;
   return c;
 }
 export function emptyLoop(type) {
@@ -79,6 +79,7 @@ export function makeTrack(o) {
 export function createSession() {
   return {
     bpm: 112,
+    key: { root: 9, minor: true },
     scenes: [...SCENES],
     tracks: [
       makeTrack({ id: 'drums', type: 'drums', inst: 'kit_elec', c: '--kick', vol: .8, sound: { tune: .5, decay: .5, tone: .6, rev: .15, kit: 'elec' },
@@ -184,3 +185,12 @@ export function commitQueued(session) {
   });
 }
 export const isAudible = (session, t) => !t.mute && (!session.tracks.some(x => x.solo) || t.solo);
+
+/** Pista de audio nueva justo después de `after` (para las pistas separadas). */
+export function addAudioTrack(session, name, after, o = {}) {
+  const c = NEW_COLORS[session.tracks.length % NEW_COLORS.length];
+  const t = makeTrack({ type: 'audio', name, c, vol: .7, sound: { rev: 0 }, ...o });
+  t.cells = Array(session.scenes.length).fill(null);
+  session.tracks.splice(session.tracks.indexOf(after) + 1, 0, t);
+  return t;
+}

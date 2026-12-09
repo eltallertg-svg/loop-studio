@@ -16,14 +16,15 @@ export function toProject(session, myAudio = []) {
   };
   const cell = c => {
     if (!c) return null;
-    const { buf, _fit, ...rest } = c, o = clone(rest);
+    const { buf, orig, ...all } = c, rest = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('_'))), o = clone(rest);
     if (buf && !c.gen) o.audio = ref(buf);
+    if (orig) o.origAudio = ref(orig);
     return o;
   };
   const m = session.mastering || {};
   const doc = {
     version: 1,
-    bpm: session.bpm, master: session.master ?? .7, songPos: session.songPos || 0, loopSong: session.loopSong !== false,
+    bpm: session.bpm, key: session.key || { root: 9, minor: true }, master: session.master ?? .7, songPos: session.songPos || 0, loopSong: session.loopSong !== false,
     scenes: [...session.scenes],
     mastering: { on: !!m.on, style: m.style || 'equilibrado', strength: m.strength ?? .8, analysis: m.analysis || null, result: m.result || null },
     song: clone(session.song || createSong(session.tracks)),
@@ -42,7 +43,13 @@ export function toProject(session, myAudio = []) {
 
 /** Reconstruye la sesión desde un documento y sus audios. */
 export function fromProject(doc, audios) {
-  const cell = c => c && (c.audio ? { ...c, buf: audios.get(c.audio) } : { ...c });
+  const cell = c => {
+    if (!c) return c;
+    const { audio, origAudio, ...rest } = c, o = { ...rest };
+    if (audio) o.buf = audios.get(audio);
+    if (origAudio && audios.get(origAudio)) o.orig = audios.get(origAudio);
+    return o;
+  };
   const tracks = doc.tracks.map(t => {
     const o = { ...clone(t), cells: t.cells.map(cell) };
     if (t.sample) o.sample = withBuf(t.sample, audios);
@@ -50,7 +57,7 @@ export function fromProject(doc, audios) {
     return makeTrack(o);
   });
   const session = {
-    bpm: doc.bpm, master: doc.master, songPos: doc.songPos || 0, loopSong: doc.loopSong !== false,
+    bpm: doc.bpm, key: doc.key || { root: 9, minor: true }, master: doc.master, songPos: doc.songPos || 0, loopSong: doc.loopSong !== false,
     scenes: doc.scenes || [...SCENES], tracks, mode: 'loops',
     mastering: { ...doc.mastering, busy: false },
     song: doc.song,
@@ -64,7 +71,7 @@ export function emptyProjectSession() {
   const s = createSession();
   s.tracks.forEach(t => t.cells.fill(null));
   s.song = createSong(s.tracks);
-  s.master = .7; s.songPos = 0; s.loopSong = true; s.mode = 'loops';
+  s.key = { root: 9, minor: true }; s.master = .7; s.songPos = 0; s.loopSong = true; s.mode = 'loops';
   s.mastering = { on: false, style: 'equilibrado', strength: .8, analysis: null, result: null };
   return s;
 }
