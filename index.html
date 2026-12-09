@@ -24,7 +24,8 @@
 <script type="module" src="js/main.js"></script>
 <script>
 // En local no se usa caché sin conexión, para que cada cambio se vea al recargar.
-if ('serviceWorker' in navigator) {
+// En la app de Mac (esquema loopstudio://) los archivos ya van dentro del paquete.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
     navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
   } else {
