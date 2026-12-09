@@ -14,6 +14,7 @@ const THEME_KEY = 'loopstudio.theme';
 const session = createSession();
 session.song = demoSong(session.tracks);
 session.mode = 'loops'; session.master = .7; session.songPos = 0; session.loopSong = true;
+session.mastering = { on: false, style: 'equilibrado', strength: .8, analysis: null, result: null };
 
 const app = {
   session, sel: { t: 3, s: 2 }, edTab: 'keys', libTab: 'inst', recording: false, drag: null, view: 'loops',
@@ -150,6 +151,7 @@ function meters() {
     $('#mDb').textContent = pk < .001 ? '−∞ dB' : (20 * Math.log10(pk)).toFixed(1).replace('-', '−') + ' dB';
     session.tracks.forEach(t => {
       if (t._lvl) t._lvl.style.width = Math.min(100, Math.sqrt(app.engine.level(t)) * 100) + '%';
+      if (app.view === 'mix' && app.fxMeter && t === session.tracks[app.sel.t]) app.fxMeter();
       if (app.view === 'mix' && t._vm) t._vm.style.height = Math.min(100, Math.sqrt(app.engine.level(t)) * 100) + '%';
       if (t._inLvl) t._inLvl.style.width = Math.min(100, Math.sqrt(app.engine.inputLevel(t)) * 100) + '%';
     });

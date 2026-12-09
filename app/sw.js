@@ -1,6 +1,6 @@
 // Caché sin conexión: los archivos propios van primero a la red (siempre la última versión) y caen a la caché sin conexión;
 // la fuente va primero a la caché.
-const CACHE = 'ls-v5';
+const CACHE = 'ls-v6';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'vendor/tone.js',
   'css/tokens.css', 'css/app.css',
@@ -10,7 +10,7 @@ const FILES = [
   'js/ui/shell.js', 'js/ui/pattern-view.js', 'js/ui/mix-view.js',
   'escritorio.html', 'manual.html', 'css/desk.css', 'js/desk/main.js', 'js/desk/music.js', 'js/desk/model.js',
   'js/desk/audio/engine.js', 'js/desk/audio/instruments.js', 'js/desk/audio/loops.js',
-  'js/desk/ui/controls.js', 'js/desk/ui/library.js', 'js/desk/ui/grid.js', 'js/desk/ui/editor.js', 'js/desk/ui/live.js', 'js/desk/song.js', 'js/desk/ui/song.js', 'js/desk/ui/mixer.js',
+  'js/desk/ui/controls.js', 'js/desk/ui/library.js', 'js/desk/ui/grid.js', 'js/desk/ui/editor.js', 'js/desk/ui/live.js', 'js/desk/song.js', 'js/desk/ui/song.js', 'js/desk/ui/mixer.js', 'js/desk/fx.js', 'js/desk/ui/fx.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
