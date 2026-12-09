@@ -7,6 +7,7 @@ import { mountEditor } from './ui/editor.js';
 import { setupLive } from './ui/live.js';
 import { mountSong } from './ui/song.js';
 import { mountMixer } from './ui/mixer.js';
+import { mountProject } from './ui/project.js';
 import { demoSong, songLength } from './song.js';
 import { $, $$, toast } from './ui/controls.js';
 
@@ -49,12 +50,14 @@ app.engine = createEngine(session, {
 });
 
 app.play = () => {
+  app.live.clearFlash();
   app.engine.play();
   session.tracks.forEach(t => { if (t.playing < 0 && t.queued !== null && t.queued >= 0) { t.playing = t.queued; t.queued = null; } });
   app.render();
 };
 app.stop = () => {
   app.live.releaseAll();
+  app.live.clearFlash();
   app.engine.stop();
   session.tracks.forEach(t => { t.playing = -1; t.queued = null; t.pendingRec = null; });
   if (session.arrRec) { toast(`Arreglo grabado: ${session.arrRec.bar} compases en la canción`); session.arrRec = null; }
@@ -80,6 +83,9 @@ mountEditor(app, $('#edMain'), $('#edSide'));
 setupLive(app);
 mountSong(app, $('#songView'));
 mountMixer(app, $('#mixView'));
+mountProject(app);
+$('#flashBtn').onclick = () => app.live.flashback();
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === 'KeyR') { e.preventDefault(); app.live.flashback(); } });
 
 /* ---- Vistas: Loops, Canción y Mezcla ---- */
 app.setView = v => {
@@ -170,3 +176,5 @@ Promise.all(session.tracks.flatMap(t => t.cells.filter(c => c && c.gen).map(asyn
 
 app.renderLib(); app.render();
 window.loopStudio = app;
+app.toast = toast;
+app.restoreLast();

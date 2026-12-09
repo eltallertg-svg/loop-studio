@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createSession, makeTrack } from '../js/desk/model.js';
+import { createSong, paint } from '../js/desk/song.js';
+import { toProject, fromProject, emptyProjectSession } from '../js/desk/project.js';
+import { encodeWav } from '../js/desk/wav.js';
+import { flashback } from '../js/desk/flashback.js';
+
+const fakeBuf = (v = .5) => ({ sampleRate: 44100, numberOfChannels: 1, length: 4, getChannelData: () => new Float32Array([v, v, v, v]) });
+
+function demo() {
+  const s = createSession();
+  s.song = createSong(s.tracks); paint(s.song, s.tracks[0], 2, 1);
+  s.master = .6; s.mastering = { on: true, style: 'potente', strength: .5, analysis: { low: 1, mid: 2, high: 3, rms: -14 }, result: { low: 1, mid: 0, high: 2, gain: 3 }, busy: true };
+  const live = s.tracks.at(-1);
+  live.cells[0] = { name: 'Toma 1', buf: fakeBuf(), bpm: 112 };
+  live.cells[1] = live.cells[0];
+  live._lvl = {}; live.stream = {}; live.inOn = true; live.playing = 2;
+  s.tracks[1].fx.comp.on = true;
+  return s;
+}
+
+test('toProject guarda lo necesario y comparte los audios repetidos', () => {
+  const { doc, audios } = toProject(demo(), [{ name: 'Mío', bpm: 90, buf: fakeBuf(.2) }]);
+  const json = JSON.parse(JSON.stringify(doc));
+  assert.equal(json.version, 1);
+  assert.equal(audios.size, 2);
+  const live = json.tracks.at(-1);
+  assert.equal(live.cells[0].audio, live.cells[1].audio);
+  assert.equal(live._lvl, undefined); assert.equal(live.stream, undefined); assert.equal(live.inOn, undefined); assert.equal(live.playing, undefined);
+  assert.equal(json.tracks[4].cells[2].gen, 'chords', 'los loops generados guardan solo cómo generarse');
+  assert.equal(json.tracks[4].cells[2].audio, undefined);
+  assert.equal(json.mastering.busy, undefined);
+  assert.equal(json.myAudio[0].name, 'Mío');
+});
+
+test('fromProject devuelve una sesión equivalente', () => {
+  const s = demo(), { doc, audios } = toProject(s, [{ name: 'Mío', bpm: 90, buf: fakeBuf(.2) }]);
+  const { session, myAudio } = fromProject(JSON.parse(JSON.stringify(doc)), audios);
+  assert.equal(session.tracks.length, s.tracks.length);
+  assert.equal(session.tracks.at(-1).cells[0].buf, s.tracks.at(-1).cells[0].buf);
+  assert.equal(session.tracks.at(-1).playing, -1);
+  assert.equal(session.tracks[1].fx.comp.on, true);
+  assert.equal(session.song.lanes.drums[2], 1);
+  assert.equal(session.master, .6);
+  assert.equal(session.mastering.style, 'potente');
+  assert.ok(Math.abs(myAudio[0].buf.getChannelData()[0] - .2) < 1e-6);
+});
+
+test('los ids cargados no chocan con pistas nuevas', () => {
+  const { doc, audios } = toProject(demo());
+  doc.tracks[0].id = 't900';
+  fromProject(doc, audios);
+  assert.notEqual(makeTrack({ type: 'inst', inst: 'piano' }).id, 't900');
+});
+
+test('emptyProjectSession: mismas pistas, sin loops ni canción', () => {
+  const s = emptyProjectSession();
+  assert.equal(s.tracks.length, 6);
+  assert.ok(s.tracks.every(t => t.cells.every(c => c === null)));
+  assert.ok(Object.values(s.song.lanes).every(l => l.every(v => v === -1)));
+});
+
+test('encodeWav escribe una cabecera RIFF correcta y muestras de 16 bits', () => {
+  const ab = encodeWav([new Float32Array([0, 1, -1, .5]), new Float32Array([0, 0, 0, 0])], 48000, 16, false);
+  const v = new DataView(ab), str = (o, n) => String.fromCharCode(...new Uint8Array(ab, o, n));
+  assert.equal(str(0, 4), 'RIFF'); assert.equal(str(8, 4), 'WAVE'); assert.equal(str(36, 4), 'data');
+  assert.equal(v.getUint16(22, true), 2); assert.equal(v.getUint32(24, true), 48000); assert.equal(v.getUint16(34, true), 16);
+  assert.equal(v.getUint32(40, true), 4 * 2 * 2);
+  assert.equal(ab.byteLength, 44 + 16);
+  assert.deepEqual([v.getInt16(44, true), v.getInt16(48, true), v.getInt16(52, true), v.getInt16(56, true)], [0, 32767, -32767, 16384]);
+});
+
+test('encodeWav a 24 bits', () => {
+  const ab = encodeWav([new Float32Array([1, -1])], 44100, 24, false), v = new DataView(ab);
+  assert.equal(v.getUint16(34, true), 24); assert.equal(ab.byteLength, 44 + 6);
+  assert.equal(v.getUint8(44) | v.getUint8(45) << 8 | v.getInt8(46) << 16, 8388607);
+});
+
+test('flashback recoge las notas del último compás tocado', () => {
+  const ev = [
+    { track: 'piano', m: 60, from: 3, to: 4 },
+    { track: 'piano', m: 62, from: 16.2, to: 18 },
+    { track: 'piano', m: 64, from: 20, to: 23.9 },
+    { track: 'piano', m: 67, from: 29.8, to: 33 },
+  ];
+  const r = flashback(ev);
+  assert.equal(r.track, 'piano');
+  assert.deepEqual(r.notes, [{ s: 0, m: 62, l: 2 }, { s: 4, m: 64, l: 4 }, { s: 14, m: 67, l: 2 }]);
+});
+
+test('flashback de batería', () => {
+  const r = flashback([{ track: 'drums', lane: 'kick', from: 0 }, { track: 'drums', lane: 'snare', from: 4.3 }, { track: 'drums', lane: 'kick', from: 8 }]);
+  assert.equal(r.track, 'drums');
+  assert.deepEqual(r.hits, [{ lane: 'kick', s: 0 }, { lane: 'snare', s: 4 }, { lane: 'kick', s: 8 }]);
+  assert.equal(flashback([]), null);
+});

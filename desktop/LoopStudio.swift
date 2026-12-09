@@ -5,6 +5,7 @@
 import Cocoa
 import CoreMIDI
 import WebKit
+import UniformTypeIdentifiers
 
 let appScheme = "loopstudio"
 let graphite = NSColor(srgbRed: 0x16 / 255.0, green: 0x17 / 255.0, blue: 0x1A / 255.0, alpha: 1)
@@ -135,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         // Los errores de la página salen por la consola del sistema.
         let content = config.userContentController
         content.add(self, name: "log")
+        content.add(self, name: "saveFile")
         content.addUserScript(WKUserScript(source: """
             (() => {
               const send = (kind, args) => { try { webkit.messageHandlers.log.postMessage(kind + ': ' + args.map(String).join(' ')); } catch (e) {} };
@@ -178,8 +180,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     // MARK: Página
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "saveFile" { saveFile(message.body); return }
         print("[web] \(message.body)")
         fflush(stdout)
+    }
+
+    /// La página entrega un archivo (por ejemplo el WAV exportado) y aquí se elige dónde guardarlo.
+    private func saveFile(_ body: Any) {
+        guard let d = body as? [String: Any], let name = d["name"] as? String,
+              let b64 = d["base64"] as? String, let data = Data(base64Encoded: b64) else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.allowedContentTypes = [.wav]
+        panel.canCreateDirectories = true
+        panel.directoryURL = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask).first
+        panel.beginSheetModal(for: window) { [weak self] resp in
+            guard resp == .OK, let url = panel.url else { return }
+            do {
+                try data.write(to: url)
+                self?.webView.evaluateJavaScript("window.loopStudio && window.loopStudio.toast && window.loopStudio.toast('WAV guardado en ' + \(Self.jsString(url.lastPathComponent)))", completionHandler: nil)
+            } catch {
+                let alert = NSAlert(error: error); alert.beginSheetModal(for: self!.window)
+            }
+        }
+    }
+
+    static func jsString(_ s: String) -> String {
+        let data = try? JSONSerialization.data(withJSONObject: [s])
+        let arr = data.flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+        return String(arr.dropFirst().dropLast())
+    }
+
+    /// Órdenes del menú Archivo: las ejecuta la página.
+    @objc func pageCommand(_ sender: NSMenuItem) {
+        guard let cmd = sender.representedObject as? String else { return }
+        webView.evaluateJavaScript("window.loopStudio && window.loopStudio.cmd(\(Self.jsString(cmd)))", completionHandler: nil)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -187,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         guard selfTest else { return }
         // Prueba automática: arranca el transporte, toca una nota por el puente MIDI y comprueba que suena.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-          webView.evaluateJavaScript("window.loopStudio.togglePlay(); window.loopStudioMidi([0x90, 60, 100]); 0") { _, _ in
+          webView.evaluateJavaScript("window.__idb = 'pendiente'; new Promise((ok, ko) => { const r = indexedDB.open('selftest'); r.onsuccess = () => ok(true); r.onerror = () => ko(r.error); }).then(v => window.__idb = v, e => window.__idb = String(e)); window.loopStudio.togglePlay(); window.loopStudioMidi([0x90, 60, 100]); 0") { _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 let probe = """
                     JSON.stringify({
@@ -197,6 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                       tracks: document.querySelectorAll('.thead').length,
                       clips: document.querySelectorAll('.clip.full').length,
                       midiBridge: typeof window.loopStudioMidi,
+                      indexedDB: window.__idb,
+                      projectMenu: typeof window.loopStudio.cmd,
                       storage: (() => { try { localStorage.setItem('t', '1'); return localStorage.getItem('t') === '1'; } catch (e) { return String(e); } })(),
                       font: document.fonts.check('16px Urbanist'),
                       media: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
@@ -277,6 +314,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         appMenu.addItem(withTitle: "Salir de Loop Studio", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
+
+        let fileItem = NSMenuItem()
+        let fileMenu = NSMenu(title: "Archivo")
+        for (title, cmd, key) in [("Proyecto nuevo", "new", "n"), ("Abrir…", "open", "o"), ("Guardar", "save", "s")] {
+            let it = fileMenu.addItem(withTitle: title, action: #selector(pageCommand(_:)), keyEquivalent: key)
+            it.target = self; it.representedObject = cmd
+        }
+        fileMenu.addItem(.separator())
+        let exp = fileMenu.addItem(withTitle: "Exportar canción (WAV)…", action: #selector(pageCommand(_:)), keyEquivalent: "e")
+        exp.target = self; exp.representedObject = "export"
+        fileItem.submenu = fileMenu
+        main.addItem(fileItem)
 
         let editItem = NSMenuItem()
         let editMenu = NSMenu(title: "Edición")

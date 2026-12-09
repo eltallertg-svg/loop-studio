@@ -8,15 +8,15 @@ import { songLength, sceneAt, recordBar } from '../song.js';
 import { softClipCurve } from '../../music.js';
 import { defaultFx, eqDb, EQ_BANDS, satCurve, delayTime, compSettings, bandDb } from '../fx.js';
 
-export function createEngine(session, hooks = {}) {
+export function createEngine(session, hooks = {}, opts = {}) {
   let ctx = null, inst = null, master, revIn, dlyIn, dly, outAn = [], playing = false, mEq = [], mGain, preAn;
   let step = 0, bar = 0, nextT = 0, startT = 0, timer = null;
   const stepDur = () => 60 / session.bpm / 4;
 
   /** Crea el contexto. Llamar dentro de un gesto del usuario. */
   function init() {
-    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return ctx; }
-    ctx = new AudioContext({ latencyHint: 'interactive' });
+    if (ctx) { if (!opts.ctx && ctx.state !== 'running') ctx.resume(); return ctx; }
+    ctx = opts.ctx || new AudioContext({ latencyHint: 'interactive' });
     inst = createInstruments(ctx);
     master = ctx.createGain(); master.gain.value = .7;
     const glue = ctx.createDynamicsCompressor();
@@ -57,12 +57,14 @@ export function createEngine(session, hooks = {}) {
     const n = { in: g(), g: g(), p: ctx.createStereoPanner(), send: g(), dsend: g(), an: ctx.createAnalyser(),
       eq: EQ_BANDS.map(([, , type, f]) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .8; return b; }),
       satDry: g(), satPre: g(), sat: ctx.createWaveShaper(), satTone: ctx.createBiquadFilter(), satWet: g(),
-      comp: ctx.createDynamicsCompressor(), makeup: g() };
-    n.an.fftSize = 256; n.sat.oversample = '4x'; n.satTone.type = 'lowpass';
-    // entrada → EQ → saturación (seca / mojada) → compresor → volumen → panorama → salida
+      post: g(), comp: ctx.createDynamicsCompressor(), makeup: g(), satLinked: false, compLinked: false };
+    n.an.fftSize = 256; n.sat.oversample = '2x'; n.satTone.type = 'lowpass';
+    // entrada → EQ → saturación (seca / mojada) → compresor → volumen → panorama → salida.
+    // La saturación y el compresor solo se conectan cuando están encendidos (apagados no gastan CPU).
     n.in.connect(n.eq[0]); n.eq[0].connect(n.eq[1]); n.eq[1].connect(n.eq[2]);
-    n.eq[2].connect(n.satDry); n.eq[2].connect(n.satPre); n.satPre.connect(n.sat); n.sat.connect(n.satTone); n.satTone.connect(n.satWet);
-    n.satDry.connect(n.comp); n.satWet.connect(n.comp); n.comp.connect(n.makeup); n.makeup.connect(n.g);
+    n.eq[2].connect(n.satDry); n.satPre.connect(n.sat); n.sat.connect(n.satTone); n.satTone.connect(n.satWet);
+    n.satDry.connect(n.post); n.satWet.connect(n.post); n.comp.connect(n.makeup); n.makeup.connect(n.g);
+    n.post.connect(n.g);
     n.g.connect(n.p); n.p.connect(master); n.p.connect(n.an); n.g.connect(n.send); n.send.connect(revIn); n.g.connect(n.dsend); n.dsend.connect(dlyIn);
     nodes.set(t.id, n);
     return n;
@@ -85,6 +87,15 @@ export function createEngine(session, hooks = {}) {
   function applyFx(t, n, now) {
     const fx = t.fx ??= defaultFx();
     EQ_BANDS.forEach(([k], i) => n.eq[i].gain.setTargetAtTime(fx.eq.on ? eqDb(fx.eq[k]) : 0, now, .02));
+    if (fx.sat.on !== n.satLinked) {
+      if (fx.sat.on) n.eq[2].connect(n.satPre); else n.eq[2].disconnect(n.satPre);
+      n.satLinked = fx.sat.on;
+    }
+    if (fx.comp.on !== n.compLinked) {
+      n.post.disconnect();
+      n.post.connect(fx.comp.on ? n.comp : n.g);
+      n.compLinked = fx.comp.on;
+    }
     const key = fx.sat.style + fx.sat.drive.toFixed(3);
     if (n.satKey !== key) { n.sat.curve = satCurve(fx.sat.drive, fx.sat.style); n.satKey = key; }
     n.satTone.frequency.setTargetAtTime(fx.sat.style === 'cinta' ? 7000 : 18000, now, .02);
@@ -169,7 +180,7 @@ export function createEngine(session, hooks = {}) {
         if (session.arrRec) recordBar(session.song, session.tracks, session.arrRec.bar++);
       }
       session.tracks.forEach(tk => { if (tk.pendingRec != null && tk.inOn) { const cell = tk.pendingRec; tk.pendingRec = null; startCapture(tk, cell, t); } });
-      if (session.tracks.map(x => x.playing).join() !== before) setTimeout(() => hooks.onLaunch && hooks.onLaunch(), Math.max(0, (t - ctx.currentTime) * 1000));
+      if (!opts.ctx && session.tracks.map(x => x.playing).join() !== before) setTimeout(() => hooks.onLaunch && hooks.onLaunch(), Math.max(0, (t - ctx.currentTime) * 1000));
     }
     session.tracks.forEach(tk => {
       if (tk.playing < 0) return;
@@ -195,6 +206,13 @@ export function createEngine(session, hooks = {}) {
   }
   /** Posición en pasos (con decimales) desde que empezó a sonar. */
   const posSteps = () => ctx ? (ctx.currentTime - startT) / stepDur() : 0;
+
+  /** Programa de golpe `steps` pasos de la canción (para renderizar sin conexión). */
+  function scheduleAll(steps, t0, from = 0) {
+    init(); playing = true;
+    for (let i = from; i < steps; i++) { bar = Math.floor(i / STEPS); playStep(i % STEPS, t0 + i * stepDur()); }
+    playing = false;
+  }
 
   /* ---- Tocar en vivo ---- */
   function hit(t, lane, accent = true) {
@@ -269,7 +287,7 @@ export function createEngine(session, hooks = {}) {
   }
 
   return {
-    init, ensureTrack, applyMix, applyMastering, analyseMix, eqResponse, play, stop, posSteps, hit, noteOn, audition, demoInstrument,
+    init, scheduleAll, ensureTrack, applyMix, applyMastering, analyseMix, eqResponse, play, stop, posSteps, hit, noteOn, audition, demoInstrument,
     enableInput, setMonitor,
     get ctx() { return ctx; },
     isPlaying: () => playing,

@@ -1,7 +1,8 @@
 // Tocar en vivo: teclado en pantalla, teclado del ordenador, pads y MIDI (Web MIDI o el puente de la app de Mac).
 // Con ● activado y sonando, lo que se toca se guarda en el loop que suena (o en la casilla elegida).
 import { DRUM_LANES, emptyLoop, recordNote } from '../model.js';
-import { stepAt } from '../music.js';
+import { stepAt, STEPS } from '../music.js';
+import { flashback, FLASH_KEEP } from '../flashback.js';
 import { $$, toast } from './controls.js';
 import { TYPE_KEYS } from './editor.js';
 
@@ -12,6 +13,23 @@ export function setupLive(app) {
   const { session, engine } = app;
   const held = new Map();
   const midi = { state: 'off', name: '', native: false };
+
+  /* ---- Flashback: memoria de lo último tocado ---- */
+  let flash = [], phraseT = 0, lastT = -1e9;
+  /** Posición en pasos: la del transporte si suena; si no, desde la primera nota de la frase. */
+  function flashPos() {
+    if (engine.isPlaying()) return engine.posSteps();
+    const now = engine.ctx.currentTime, sd = 60 / session.bpm / 4;
+    if (now - lastT > 2.5) { flash = []; phraseT = now; }
+    lastT = now;
+    return (now - phraseT) / sd;
+  }
+  function remember(ev) {
+    flash.push(ev);
+    const cut = ev.from - FLASH_KEEP;
+    if (flash.length > 400 || flash[0].from < cut) flash = flash.filter(e => e.from >= cut).slice(-400);
+  }
+  const clearFlash = () => { flash = []; lastT = -1e9; };
 
   /** Loop donde grabar: el que suena en la pista, o la casilla elegida (se crea si está vacía). */
   function recTarget(t) {
@@ -28,8 +46,9 @@ export function setupLive(app) {
   function noteOn(t, m) {
     const key = t.id + ':' + m;
     if (held.has(key)) return;
-    const voice = engine.noteOn(t, m), cell = recTarget(t);
-    held.set(key, { t, m, voice, cell, from: cell ? engine.posSteps() : 0 });
+    const voice = engine.noteOn(t, m), cell = recTarget(t), ev = { track: t.id, m, from: flashPos() };
+    remember(ev);
+    held.set(key, { t, m, voice, cell, ev, from: cell ? engine.posSteps() : 0 });
     light(m, true);
   }
   function noteOff(t, m) {
@@ -37,6 +56,7 @@ export function setupLive(app) {
     if (!h) return;
     held.delete(key);
     h.voice.off(); light(m, false);
+    h.ev.to = engine.isPlaying() ? engine.posSteps() : (engine.ctx.currentTime - phraseT) / (60 / session.bpm / 4);
     if (h.cell) {
       recordNote(h.cell, h.from, engine.posSteps(), m);
       app.redrawClips(t);
@@ -52,6 +72,7 @@ export function setupLive(app) {
     const t = sel.type === 'drums' ? sel : session.tracks.find(x => x.type === 'drums');
     if (!t) return;
     engine.hit(t, lane);
+    remember({ track: t.id, lane, from: flashPos() });
     $$(`.pad[data-k="${lane}"]`).forEach(p => { p.classList.add('hit'); setTimeout(() => p.classList.remove('hit'), 110); });
     const cell = recTarget(t);
     if (cell) {
@@ -59,6 +80,27 @@ export function setupLive(app) {
       app.redrawClips(t);
       if (sel === t && app.sel.s === t.playing) app.renderEditor();
     }
+  }
+
+  /** Convierte lo último tocado en un loop nuevo. */
+  function doFlashback() {
+    const r = flashback(flash);
+    if (!r) { toast('Flashback: toca algo primero (no hace falta grabar)'); return; }
+    const t = session.tracks.find(x => x.id === r.track);
+    if (!t) return;
+    const ti = session.tracks.indexOf(t);
+    let s = app.sel.t === ti && !t.cells[app.sel.s] ? app.sel.s : t.cells.findIndex(c => !c);
+    if (s < 0) { toast(`Flashback: no quedan casillas libres en ${t.name || 'esta pista'}`); return; }
+    const cell = { ...emptyLoop(t.type), name: 'Flashback' };
+    if (r.hits) r.hits.forEach(h => { cell.lanes[h.lane][h.s % STEPS] = 1; });
+    else cell.notes = r.notes;
+    t.cells[s] = cell;
+    if (engine.isPlaying()) t.queued = s;
+    app.sel = { t: ti, s };
+    if (t.type === 'inst') app.edTab = 'notes';
+    clearFlash();
+    app.render();
+    toast(`Flashback: ${r.hits ? r.hits.length + ' golpes' : r.notes.length + ' notas'} en ${session.scenes[s] || 'Escena libre'}`);
   }
 
   /* ---- MIDI ---- */
@@ -118,5 +160,5 @@ export function setupLive(app) {
   addEventListener('blur', releaseAll);
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
-  app.live = { noteOn, noteOff, releaseAll, relight, hitPad, connectMidi, midi, lanes: DRUM_LANES };
+  app.live = { noteOn, noteOff, releaseAll, relight, hitPad, connectMidi, midi, lanes: DRUM_LANES, flashback: doFlashback, clearFlash };
 }
