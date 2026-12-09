@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111214">
+<title>Loop Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/desk.css">
+</head>
+<body class="desk-body theme-dark">
+<div id="desk" class="desk theme-dark">
+  <header class="top">
+    <div class="brand"><i><b></b><b></b><b></b><b></b></i>Loop Studio</div>
+    <div class="seg" id="viewSeg"><button class="on">Loops</button><button disabled aria-label="Canción (próximamente)" title="Próximamente">Canción</button><button disabled aria-label="Mezcla (próximamente)" title="Próximamente">Mezcla</button></div>
+    <div class="transport">
+      <button class="tbtn" id="stopBtn" title="Parar" aria-label="Parar"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg></button>
+      <button class="tbtn play" id="playBtn" title="Reproducir (Espacio)" aria-label="Reproducir"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.2v11.6a.8.8 0 0 0 1.2.7l9.4-5.8a.8.8 0 0 0 0-1.4L5.2 1.5A.8.8 0 0 0 4 2.2Z" fill="currentColor"/></svg></button>
+      <button class="tbtn rec" id="recBtn" title="Grabar (pads, teclado o MIDI)" aria-label="Grabar" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="currentColor"/></svg></button>
+    </div>
+    <div class="display">
+      <div><span class="big" id="pos">1.1</span><span class="lab">COMPÁS</span></div>
+      <div class="bpm" id="bpmBox" tabindex="0" role="spinbutton" aria-label="Tempo" title="Arrastra arriba o abajo"><span class="big" id="bpm">112</span><span class="lab">BPM</span></div>
+      <div><span class="big">4/4</span><span class="lab">RITMO</span></div>
+      <div><span class="big">La m</span><span class="lab">TONO</span></div>
+    </div>
+    <div class="master" title="Nivel de salida">
+      <div class="mm"><span><i id="mL"></i></span><span><i id="mR"></i></span></div>
+      <span class="mm-lab" id="mDb">−∞ dB</span>
+    </div>
+    <div class="seg" id="themeSeg"><button data-t="dark">Oscuro</button><button data-t="light">Claro</button></div>
+  </header>
+  <div class="body">
+    <aside class="lib">
+      <h3>BIBLIOTECA</h3>
+      <div class="lib-tabs"><div class="seg" id="libSeg"><button data-l="inst">Instrumentos</button><button data-l="loops">Loops</button></div></div>
+      <div class="lib-scroll" id="lib"></div>
+    </aside>
+    <div class="main">
+      <div class="grid-wrap"><div class="grid" id="grid"></div></div>
+      <section class="editor">
+        <div class="ed-main" id="edMain"></div>
+        <div class="ed-side" id="edSide"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/desk/main.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
+  else navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
