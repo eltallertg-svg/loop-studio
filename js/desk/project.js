@@ -3,6 +3,8 @@ import { createSession, makeTrack, SCENES } from './model.js';
 import { createSong } from './song.js';
 
 const TRACK_KEYS = ['id', 'type', 'inst', 'name', 'c', 'vol', 'pan', 'mute', 'solo', 'sound', 'fx', 'input', 'low', 'oct', 'takes', 'brush'];
+const withAudio = (o, ref) => { if (!o) return o; const { buf, ...rest } = o, c = clone(rest); if (buf) c.audio = ref(buf); return c; };
+const withBuf = (o, audios) => { if (!o) return o; const { audio, ...rest } = o; return audio && audios.get(audio) ? { ...rest, buf: audios.get(audio) } : rest; };
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /** Convierte la sesión en {doc, audios}: doc es JSON puro; audios es un Map id → AudioBuffer. */
@@ -29,6 +31,8 @@ export function toProject(session, myAudio = []) {
       const o = {};
       TRACK_KEYS.forEach(k => { if (t[k] !== undefined) o[k] = clone(t[k]); });
       o.cells = t.cells.map(cell);
+      if (t.sample) o.sample = withAudio(t.sample, ref);
+      if (t.pads) o.pads = Object.fromEntries(Object.entries(t.pads).filter(([, p]) => p && p.buf).map(([k, p]) => [k, withAudio(p, ref)]));
       return o;
     }),
     myAudio: myAudio.map(a => ({ name: a.name, bpm: a.bpm, audio: ref(a.buf) })),
@@ -39,7 +43,12 @@ export function toProject(session, myAudio = []) {
 /** Reconstruye la sesión desde un documento y sus audios. */
 export function fromProject(doc, audios) {
   const cell = c => c && (c.audio ? { ...c, buf: audios.get(c.audio) } : { ...c });
-  const tracks = doc.tracks.map(t => makeTrack({ ...clone(t), cells: t.cells.map(cell) }));
+  const tracks = doc.tracks.map(t => {
+    const o = { ...clone(t), cells: t.cells.map(cell) };
+    if (t.sample) o.sample = withBuf(t.sample, audios);
+    if (t.pads) o.pads = Object.fromEntries(Object.entries(t.pads).map(([k, p]) => [k, withBuf(p, audios)]).filter(([, p]) => p.buf));
+    return makeTrack(o);
+  });
   const session = {
     bpm: doc.bpm, master: doc.master, songPos: doc.songPos || 0, loopSong: doc.loopSong !== false,
     scenes: doc.scenes || [...SCENES], tracks, mode: 'loops',

@@ -1,10 +1,11 @@
 // Motor de audio de escritorio: cadenas por pista, reverb compartida, salida protegida,
 // programador con margen, notas en vivo y grabación de la entrada de audio.
 import { createInstruments } from './instruments.js';
-import { generateLoop, barSec, GEN_BPM } from './loops.js';
+import { generateLoop, generateSample, barSec, GEN_BPM } from './loops.js';
 import { DRUM_LANES, commitQueued, isAudible } from '../model.js';
 import { STEPS } from '../music.js';
 import { songLength, sceneAt, recordBar } from '../song.js';
+import { newSample } from '../sampler.js';
 import { softClipCurve } from '../../music.js';
 import { defaultFx, eqDb, EQ_BANDS, satCurve, delayTime, compSettings, bandDb } from '../fx.js';
 
@@ -186,8 +187,8 @@ export function createEngine(session, hooks = {}, opts = {}) {
       if (tk.playing < 0) return;
       const c = tk.cells[tk.playing]; if (!c) return;
       const out = ensureTrack(tk).in;
-      if (tk.type === 'drums') DRUM_LANES.forEach(([k]) => { if (c.lanes[k][st]) inst.drums[k](t, tk.sound, out, k === 'hat' && st % 4 === 0); });
-      else if (tk.type === 'inst') c.notes.forEach(n => { if (n.s === st) inst.note(tk.inst, t, n.m, stepDur() * n.l * .95, tk.sound, out); });
+      if (tk.type === 'drums') DRUM_LANES.forEach(([k]) => { if (c.lanes[k][st]) drum(tk, k, t, out, k === 'hat' && st % 4 === 0); });
+      else if (tk.type === 'inst') c.notes.forEach(n => { if (n.s === st) inst.note(tk.inst, t, n.m, stepDur() * n.l * .95, tk.sound, out, tk.sample, session.bpm); });
       else if (tk.type === 'audio' && st === 0 && c.buf) {
         const src = ctx.createBufferSource(); src.buffer = c.buf; src.playbackRate.value = session.bpm / (c.bpm || GEN_BPM);
         src.connect(out); src.start(t); src.stop(t + barSec(session.bpm) + .01);
@@ -214,16 +215,53 @@ export function createEngine(session, hooks = {}, opts = {}) {
     playing = false;
   }
 
+  /** Un golpe de batería: la muestra del pad si la tiene, si no el sonido del kit. */
+  function drum(tk, k, t, out, accent) {
+    const pad = tk.pads && tk.pads[k];
+    if (pad && pad.buf) inst.drumSample(pad, t, tk.sound, out, accent);
+    else inst.drums[k](t, tk.sound, out, accent);
+  }
+
   /* ---- Tocar en vivo ---- */
   function hit(t, lane, accent = true) {
     init();
-    inst.drums[lane](ctx.currentTime + .005, t.sound, ensureTrack(t).in, accent);
+    drum(t, lane, ctx.currentTime + .005, ensureTrack(t).in, accent);
   }
   function noteOn(t, m) {
     init();
     const g = ctx.createGain(); g.connect(ensureTrack(t).in);
-    inst.note(t.inst, ctx.currentTime + .005, m, 6, t.sound, g);
-    return { off() { g.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => g.disconnect(), 2500); } };
+    inst.note(t.inst, ctx.currentTime + .005, m, 30, t.sound, g, t.sample, session.bpm);
+    // En «Una vez» y «Trocear» la muestra suena entera aunque sueltes la tecla.
+    const free = t.inst === 'sampler' && t.sample && t.sample.mode !== 'classic';
+    return { off() { if (!free) g.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => g.disconnect(), free ? 20000 : 2500); } };
+  }
+  /** Toca una muestra suelta (para escucharla en el editor del sampler). */
+  function previewSample(smp, m, sound = {}) {
+    init();
+    inst.note('sampler', ctx.currentTime + .01, m, smp.mode === 'classic' ? Math.min(2, smp.buf.duration) : 1, { cut: 1, res: 0, decay: .3, ...sound }, master, smp, session.bpm);
+  }
+
+  /** Graba del micrófono o la interfaz hasta que se llame a stop(); devuelve un AudioBuffer. */
+  async function recordSample(maxSecs = 10, onLevel) {
+    init();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain(); sink.gain.value = 0;
+    const chunks = []; let n = 0, done;
+    const finished = new Promise(r => { done = r; });
+    const finish = () => {
+      if (!proc.onaudioprocess) return;
+      proc.onaudioprocess = null; src.disconnect(); proc.disconnect(); stream.getTracks().forEach(x => x.stop());
+      const out = ctx.createBuffer(1, Math.max(1, n), ctx.sampleRate), d = out.getChannelData(0);
+      let o = 0; chunks.forEach(c => { d.set(c, o); o += c.length; });
+      done(out);
+    };
+    proc.onaudioprocess = e => {
+      const c = new Float32Array(e.inputBuffer.getChannelData(0)); chunks.push(c); n += c.length;
+      if (onLevel) { let p = 0; for (let i = 0; i < c.length; i++) p = Math.max(p, Math.abs(c[i])); onLevel(p, n / ctx.sampleRate); }
+      if (n >= maxSecs * ctx.sampleRate) finish();
+    };
+    src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+    return { stop() { finish(); return finished; }, finished };
   }
   /** Escucha un loop de la biblioteca o un instrumento, por la salida general. */
   async function audition(type, item, sound) {
@@ -242,6 +280,14 @@ export function createEngine(session, hooks = {}, opts = {}) {
       return;
     }
     const s = { cut: .6, res: .3, decay: .5 };
+    if (I.id === 'sampler') {
+      generateSample().then(buf => {
+        const smp = newSample('', { buf, loop: true, loopStart: .25, loopEnd: .8 }), t1 = ctx.currentTime + .05, s2 = { ...s, cut: 1, res: 0, decay: .35 };
+        [0, 4, 7, 12].forEach((d, i) => inst.note('sampler', t1 + i * sd, 60 + d, sd * .9, s2, master, smp));
+        [0, 4, 7].forEach(d => inst.note('sampler', t1 + 4 * sd, 60 + d, .9, s2, master, smp));
+      });
+      return;
+    }
     [0, 4, 7, 12].forEach((d, i) => inst.note(I.id, t0 + i * sd, base + d, sd * .9, s, master));
     [0, 4, 7].forEach(d => inst.note(I.id, t0 + 4 * sd, base + d, .9, s, master));
   }
@@ -287,7 +333,7 @@ export function createEngine(session, hooks = {}, opts = {}) {
   }
 
   return {
-    init, scheduleAll, ensureTrack, applyMix, applyMastering, analyseMix, eqResponse, play, stop, posSteps, hit, noteOn, audition, demoInstrument,
+    init, scheduleAll, ensureTrack, applyMix, applyMastering, analyseMix, eqResponse, play, stop, posSteps, hit, noteOn, previewSample, recordSample, audition, demoInstrument,
     enableInput, setMonitor,
     get ctx() { return ctx; },
     isPlaying: () => playing,
@@ -296,6 +342,6 @@ export function createEngine(session, hooks = {}, opts = {}) {
     inputLevel: t => peak(t.inAn),
     outLevels: () => outAn.map(peak),
     decode: async ab => { init(); return ctx.decodeAudioData(ab); },
-    generateLoop,
+    generateLoop, generateSample,
   };
 }

@@ -95,3 +95,21 @@ test('flashback de batería', () => {
   assert.deepEqual(r.hits, [{ lane: 'kick', s: 0 }, { lane: 'snare', s: 4 }, { lane: 'kick', s: 8 }]);
   assert.equal(flashback([]), null);
 });
+
+test('el sampler y los pads con muestra se guardan con su audio', () => {
+  const s = demo(), b1 = fakeBuf(.3), b2 = fakeBuf(.4);
+  s.tracks.splice(1, 0, makeTrack({ type: 'inst', inst: 'sampler', c: '--hat', sound: { cut: .5, res: .2, decay: .5, rev: 0 },
+    sample: { name: 'Voz', buf: b1, root: 62, tune: 0, start: .1, end: .9, mode: 'slice', loop: false, loopStart: .3, loopEnd: .9, attack: .01, slices: [0, .5] } }));
+  s.tracks[0].pads = { snare: { name: 'Palmada', buf: b2 } };
+  const { doc, audios } = toProject(s);
+  const json = JSON.parse(JSON.stringify(doc));
+  assert.equal(json.tracks[1].sample.buf, undefined);
+  assert.equal(audios.get(json.tracks[1].sample.audio), b1);
+  assert.equal(audios.get(json.tracks[0].pads.snare.audio), b2);
+  const { session } = fromProject(json, audios);
+  assert.equal(session.tracks[1].sample.buf, b1);
+  assert.deepEqual(session.tracks[1].sample.slices, [0, .5]);
+  assert.equal(session.tracks[1].sample.root, 62);
+  assert.equal(session.tracks[0].pads.snare.buf, b2);
+  assert.equal(session.tracks[0].pads.snare.name, 'Palmada');
+});

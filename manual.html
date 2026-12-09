@@ -67,6 +67,7 @@ td:first-child{white-space:nowrap;width:1%}
   <a href="#efectos">Efectos</a>
   <a href="#mastering">Mastering</a>
   <a href="#instrumentos">Instrumentos</a>
+  <a href="#sampler">Sampler</a>
   <a href="#tocar">Tocar y grabar notas</a>
   <a href="#editar">Editar loops</a>
   <a href="#guitarra">Guitarra y micrófono</a>
@@ -189,13 +190,42 @@ td:first-child{white-space:nowrap;width:1%}
   <p class="tip warn">El mastering nunca cambia más de 6 dB ninguna banda, y la salida tiene un limitador que evita que distorsione.</p>
 
   <h2 id="instrumentos">Instrumentos</h2>
-  <p>Hay 15 instrumentos: <strong>Piano de cola, Piano eléctrico, Órgano, Cuerdas, Pizzicato, Guitarra acústica, Guitarra eléctrica, Bajo eléctrico, Bajo synth, Synth lead, Pad, Pluck</strong> y tres baterías: <strong>Kit electrónico, Kit 808</strong> y <strong>Kit acústico</strong>.</p>
+  <p>Hay 16 instrumentos: <strong>Piano de cola, Piano eléctrico, Órgano, Cuerdas, Pizzicato, Guitarra acústica, Guitarra eléctrica, Bajo eléctrico, Bajo synth, Synth lead, Pad, Pluck</strong>, el <strong>Sampler</strong> (con el sonido que tú quieras, mira <a href="#sampler">Sampler</a>) y tres baterías: <strong>Kit electrónico, Kit 808</strong> y <strong>Kit acústico</strong>.</p>
   <ul>
     <li><strong>Escuchar un instrumento:</strong> triángulo pequeño a la derecha de su nombre en la biblioteca.</li>
     <li><strong>Cambiar el de una pista:</strong> arrástralo encima del nombre de la pista o de una casilla. También puedes elegirlo en los botones de la sección <strong>Instrumento</strong> del panel Sonido.</li>
     <li><strong>Pista nueva:</strong> doble clic en el instrumento, o arrástralo a <strong>Añadir pista</strong> al final de la rejilla.</li>
     <li><strong>Darle carácter:</strong> en el panel Sonido. Notas: <strong>Brillo</strong>, <strong>Caída</strong> (cuánto dura cada nota), <strong>Carácter</strong> y <strong>Reverb</strong>. Batería: <strong>Tono</strong>, <strong>Caída</strong>, <strong>Brillo</strong> y <strong>Reverb</strong>.</li>
   </ul>
+
+  <h2 id="sampler">Sampler</h2>
+  <p>El Sampler toca cualquier audio como si fuera un instrumento: tu voz, un golpe, un trozo de una canción tuya. Haz doble clic en <strong>Sampler</strong> en la biblioteca (pestaña Instrumentos) para crear una pista. Empieza con un coro de ejemplo; abajo, en la pestaña <strong>Muestra</strong>, pones el tuyo.</p>
+  <h3>Poner un sonido</h3>
+  <ul>
+    <li><strong>Arrastra</strong> un audio de la biblioteca o de la rejilla, o un archivo WAV o MP3 desde el Finder, encima de la forma de onda.</li>
+    <li><strong>Cargar audio…</strong> abre un archivo.</li>
+    <li><strong>Grabar</strong> graba del micrófono o de la interfaz (hasta 10 segundos). Vuelve a pulsar para parar.</li>
+  </ul>
+  <p>La app recorta el silencio del principio y del final y busca la nota de la muestra (la <strong>nota base</strong>).</p>
+  <h3>Los tres modos</h3>
+  <ul>
+    <li><strong>Clásico.</strong> Cada tecla toca la muestra más aguda o más grave. En la nota base suena tal cual. Activa <strong>Bucle</strong> para que la zona azul se repita mientras mantienes la tecla (ideal para sonidos largos, como un coro o una cuerda).</li>
+    <li><strong>Una vez.</strong> La muestra suena entera aunque sueltes la tecla. Para golpes, frases y efectos.</li>
+    <li><strong>Trocear.</strong> La muestra se corta en trozos y cada tecla, desde Do2, toca uno. La app busca los golpes sola; con <strong>Golpes</strong> encuentra más o menos, y con <strong>8 iguales</strong> o <strong>16 iguales</strong> la corta en partes iguales. <strong>Crear patrón</strong> hace un loop que toca los trozos en orden: cambia las notas en el editor y tendrás una versión nueva del ritmo.</li>
+  </ul>
+  <h3>Editar la muestra</h3>
+  <ul>
+    <li>Arrastra las marcas <strong>ámbar</strong> para elegir dónde empieza y acaba, y las <strong>azules</strong> para el bucle.</li>
+    <li>En Trocear: <strong>doble clic</strong> añade un corte, arrastrar lo mueve y el <strong>clic derecho</strong> lo quita.</li>
+    <li>Un clic en la forma de onda la escucha.</li>
+    <li><strong>Nota base</strong> y <strong>Afinación</strong> ajustan el tono; <strong>Detectar</strong> vuelve a buscar la nota. <strong>Ataque</strong> hace que el sonido entre suave.</li>
+    <li>A la derecha, <strong>Brillo</strong>, <strong>Caída</strong> (cuánto dura al soltar la tecla), <strong>Carácter</strong> y <strong>Reverb</strong>, como en los demás instrumentos.</li>
+  </ul>
+  <h3>Trocear un loop de audio</h3>
+  <p>Elige un loop en una pista de audio y pulsa <strong>Trocear en un Sampler</strong>. Se crea una pista de Sampler con el loop cortado en sus golpes y un patrón que lo toca igual que el original. Los trozos siguen el tempo del proyecto.</p>
+  <h3>Tus sonidos en la batería</h3>
+  <p>En una pista de batería, arrastra un audio encima de un <strong>pad</strong> (Bombo, Caja, Hi-hat o Perc) para usarlo en lugar del sonido del kit. Tono, Caída y Brillo también le afectan. La <strong>×</strong> del pad vuelve al sonido del kit.</p>
+  <p class="tip">Las muestras se guardan con el proyecto.</p>
 
   <h2 id="tocar">Tocar y grabar notas</h2>
   <p>Elige una pista de notas haciendo clic en su nombre. Abajo, en la pestaña <strong>Teclado</strong>, tienes dos octavas.</p>

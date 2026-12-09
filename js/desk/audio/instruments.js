@@ -1,5 +1,6 @@
 // Instrumentos sintetizados con Web Audio. Cada nota crea nodos de vida corta que se detienen solos.
 import { mtof } from '../music.js';
+import { sampleVoice } from '../sampler.js';
 
 const KITS = {
   elec: { kd: 1, kf: 1, sn: 1, hh: 1, tonal: .5, click: 1 },
@@ -159,9 +160,37 @@ export function createInstruments(ctx) {
     },
   };
 
+  /* ---- Sampler ---- */
+  function playSample(smp, t, m, dur, s, out, bpm) {
+    const buf = smp && smp.buf; if (!buf) return;
+    const v = sampleVoice(smp, buf.duration, m, bpm); if (!v) return;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = v.rate;
+    if (v.loop) { src.loop = true; src.loopStart = v.loopStart; src.loopEnd = v.loopEnd; }
+    const fl = lp(300 + (s.cut ?? 1) ** 2 * 19000, .5 + (s.res ?? 0) * 8), g = ctx.createGain();
+    const a = Math.max(.002, smp.attack || 0), rel = .02 + (s.decay ?? .3) ** 2 * 2.5, peak = .9;
+    const held = v.oneShot ? v.length : dur, relAt = t + Math.max(a, held);
+    const natEnd = v.loop ? Infinity : t + v.length;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a);
+    if (relAt < natEnd) { g.gain.setValueAtTime(peak, relAt); g.gain.setTargetAtTime(0, relAt, rel / 4); }
+    if (natEnd < relAt + rel) g.gain.setTargetAtTime(0, Math.max(t + a, natEnd - .008), .002);
+    src.connect(fl); fl.connect(g); g.connect(out);
+    src.start(t, v.offset); src.stop(Math.min(natEnd + .01, relAt + rel + .05));
+  }
+  /** Golpe de batería con una muestra en lugar del sonido sintetizado. */
+  function drumSample(pad, t, s, out, accent) {
+    const buf = pad.buf, rate = tr(s.tune ?? .5), src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    const off = (pad.start || 0) * buf.duration, len = Math.min((buf.duration - off) / rate, .08 + (s.decay ?? .5) ** 1.5 * 3);
+    const fl = lp(1500 + (s.tone ?? .6) ** 2 * 18500), g = ctx.createGain(), vol = accent === false ? .75 : 1;
+    g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + len * .7); g.gain.linearRampToValueAtTime(0, t + len);
+    src.connect(fl); fl.connect(g); g.connect(out); src.start(t, off); src.stop(t + len + .02);
+  }
+
   return {
-    drums,
-    /** Toca una nota MIDI con un instrumento. */
-    note(inst, when, m, dur, sound, out) { (synths[inst] || synths.lead)(when, mtof(m), dur, sound, out); },
+    drums, drumSample,
+    /** Toca una nota MIDI con un instrumento (el sampler usa la muestra de la pista). */
+    note(inst, when, m, dur, sound, out, smp, bpm) {
+      if (inst === 'sampler') { playSample(smp, when, m, dur, sound, out, bpm); return; }
+      (synths[inst] || synths.lead)(when, mtof(m), dur, sound, out);
+    },
   };
 }

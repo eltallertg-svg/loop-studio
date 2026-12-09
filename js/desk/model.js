@@ -19,13 +19,14 @@ export const INSTRUMENTS = [
   { id: 'lead',     name: 'Synth lead',         cat: 'Synths',    low: 60 },
   { id: 'pad',      name: 'Pad',                cat: 'Synths',    low: 48 },
   { id: 'pluck',    name: 'Pluck',              cat: 'Synths',    low: 60 },
+  { id: 'sampler',  name: 'Sampler',            cat: 'Sampler',   low: 48 },
   { id: 'kit_elec', name: 'Kit electrónico',    cat: 'Baterías',  kit: 'elec' },
   { id: 'kit_808',  name: 'Kit 808',            cat: 'Baterías',  kit: '808' },
   { id: 'kit_ac',   name: 'Kit acústico',       cat: 'Baterías',  kit: 'ac' },
 ];
 export const findInstrument = id => INSTRUMENTS.find(i => i.id === id);
-export const CAT_ICON = { Teclados: 'keys', Cuerdas: 'strings', Guitarras: 'guitar', Bajos: 'bass', Synths: 'synth', Baterías: 'drums' };
-export const CAT_COLOR = { Teclados: '--perc', Cuerdas: '--bass', Guitarras: '--kick', Bajos: '--bass', Synths: '--synth', Baterías: '--kick' };
+export const CAT_ICON = { Teclados: 'keys', Cuerdas: 'strings', Guitarras: 'guitar', Bajos: 'bass', Synths: 'synth', Sampler: 'sampler', Baterías: 'drums' };
+export const CAT_COLOR = { Teclados: '--perc', Cuerdas: '--bass', Guitarras: '--kick', Bajos: '--bass', Synths: '--synth', Sampler: '--hat', Baterías: '--kick' };
 
 const S = str => str.split('').map(Number);
 const chord = (ms, s, l) => ms.map(m => ({ s, m, l }));
