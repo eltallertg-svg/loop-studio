@@ -21,8 +21,8 @@ cp desktop/Info.plist "$OUT/Contents/Info.plist"
 # Archivos web, sin pruebas ni service worker.
 rsync -a --exclude tests --exclude package.json --exclude sw.js --exclude .nojekyll app/ "$OUT/Contents/Resources/web/"
 
-# Icono.
-qlmanage -t -s 1024 -o "$TMP" desktop/icon-mac.svg >/dev/null 2>&1
+# Icono con fondo transparente (qlmanage lo rellenaba de blanco).
+swift desktop/svg2png.swift desktop/icon-mac.svg "$TMP/icon-mac.svg.png" 1024
 SET="$TMP/AppIcon.iconset"; mkdir -p "$SET"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$TMP/icon-mac.svg.png" --out "$SET/icon_${s}x${s}.png" >/dev/null
