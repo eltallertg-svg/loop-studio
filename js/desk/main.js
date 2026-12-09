@@ -9,6 +9,7 @@ import { mountSong } from './ui/song.js';
 import { mountMixer } from './ui/mixer.js';
 import { mountProject } from './ui/project.js';
 import { setupSampler } from './ui/sampler.js';
+import { setupTools } from './ui/tools.js';
 import { demoSong, songLength } from './song.js';
 import { $, $$, toast } from './ui/controls.js';
 
@@ -81,6 +82,7 @@ const root = document.getElementById('desk');
 mountLibrary(app, root);
 mountGrid(app, $('#grid'));
 setupSampler(app);
+setupTools(app);
 mountEditor(app, $('#edMain'), $('#edSide'));
 setupLive(app);
 mountSong(app, $('#songView'));

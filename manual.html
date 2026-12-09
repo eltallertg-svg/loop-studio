@@ -68,6 +68,7 @@ td:first-child{white-space:nowrap;width:1%}
   <a href="#mastering">Mastering</a>
   <a href="#instrumentos">Instrumentos</a>
   <a href="#sampler">Sampler</a>
+  <a href="#analisis">Acordes, tono, separar y afinar</a>
   <a href="#tocar">Tocar y grabar notas</a>
   <a href="#editar">Editar loops</a>
   <a href="#guitarra">Guitarra y micrófono</a>
@@ -105,7 +106,7 @@ td:first-child{white-space:nowrap;width:1%}
     <div><b>Editor</b>Teclado, notas, pasos o forma de onda · sonido de la pista</div>
   </div>
   <ul>
-    <li><strong>Barra superior.</strong> A la izquierda eliges la vista: <strong>Loops</strong> (la caja de loops), <strong>Canción</strong> (los loops ordenados en el tiempo) o <strong>Mezcla</strong> (la mesa de mezclas). Antes, el <strong>nombre de tu proyecto</strong>: haz clic en él para guardar, abrir o exportar. Después: parar ■, reproducir ▶, grabar ● y Flashback (la flecha circular). <strong>COMPÁS</strong> dice dónde va la música. <strong>BPM</strong> es la velocidad: arrastra el número hacia arriba o hacia abajo para cambiarla (de 60 a 200). La barra de colores es el volumen que sale por los altavoces: si llega al rojo, baja alguna pista. <strong>Ayuda</strong> abre este manual. A la derecha eliges tema <strong>Oscuro</strong> o <strong>Claro</strong>.</li>
+    <li><strong>Barra superior.</strong> A la izquierda eliges la vista: <strong>Loops</strong> (la caja de loops), <strong>Canción</strong> (los loops ordenados en el tiempo) o <strong>Mezcla</strong> (la mesa de mezclas). Antes, el <strong>nombre de tu proyecto</strong>: haz clic en él para guardar, abrir o exportar. Después: parar ■, reproducir ▶, grabar ● y Flashback (la flecha circular). <strong>COMPÁS</strong> dice dónde va la música. <strong>BPM</strong> es la velocidad: arrastra el número hacia arriba o hacia abajo para cambiarla (de 60 a 200). <strong>TONO</strong> es la tonalidad de tu canción: haz clic para elegirla o detectarla. La barra de colores es el volumen que sale por los altavoces: si llega al rojo, baja alguna pista. <strong>Ayuda</strong> abre este manual. A la derecha eliges tema <strong>Oscuro</strong> o <strong>Claro</strong>.</li>
     <li><strong>Biblioteca</strong> (izquierda): los instrumentos y los loops que puedes usar.</li>
     <li><strong>Rejilla de loops</strong> (centro): cada fila es una pista con su color; cada columna es una escena (Intro, Estrofa, Estribillo, Final y una libre).</li>
     <li><strong>Editor</strong> (abajo): muestra lo que hayas elegido en la rejilla. A la derecha está el panel <strong>Sonido</strong> de esa pista.</li>
@@ -226,6 +227,31 @@ td:first-child{white-space:nowrap;width:1%}
   <h3>Tus sonidos en la batería</h3>
   <p>En una pista de batería, arrastra un audio encima de un <strong>pad</strong> (Bombo, Caja, Hi-hat o Perc) para usarlo en lugar del sonido del kit. Tono, Caída y Brillo también le afectan. La <strong>×</strong> del pad vuelve al sonido del kit.</p>
   <p class="tip">Las muestras se guardan con el proyecto.</p>
+
+  <h2 id="analisis">Acordes, tono, separar y afinar</h2>
+  <h3>Acordes</h3>
+  <p>Encima del editor de notas y debajo de la onda de un audio aparece la fila <strong>ACORDES</strong>: los acordes que suenan en cada tiempo del loop (por ejemplo «La m» y «Fa»). Se actualiza mientras editas las notas. En los audios funciona mejor cuando suenan acordes claros; con batería o mucho ruido puede no encontrarlos.</p>
+  <h3>Tonalidad</h3>
+  <p>Haz clic en <strong>TONO</strong>, arriba. Puedes elegir la tonalidad a mano o pulsar <strong>Detectar en mi canción</strong>: la app escucha todas tus notas y audios y propone una. La tonalidad se usa para afinar las voces; no cambia lo que ya has tocado.</p>
+  <h3>Separar pistas</h3>
+  <p>Elige un loop de audio y pulsa <strong>Separar pistas</strong>. La app lo divide en pistas nuevas, una debajo de otra, y silencia la original (botón M) para que puedas comparar:</p>
+  <ul>
+    <li><strong>Batería</strong>: los golpes.</li>
+    <li><strong>Bajo</strong>: lo grave que se sostiene.</li>
+    <li><strong>Voz</strong>: lo que está en el centro de una mezcla estéreo, en la zona de la voz. Solo sale con audios estéreo de verdad.</li>
+    <li><strong>Resto</strong> (o <strong>Armonía</strong> en audios mono): todo lo demás.</li>
+  </ul>
+  <p class="tip">La separación se hace en tu ordenador, sin internet. Es buena para quitar o subir la batería o el bajo de un loop, pero no es perfecta: queda algo de cada sonido en las otras pistas. Si alguna pista sale casi vacía, no se crea.</p>
+  <h3>Afinar una voz</h3>
+  <p>Elige una grabación (tu voz, una guitarra que toca una nota cada vez…) y, arriba a la derecha del editor, pulsa <strong>Afinar</strong>. Verás la melodía dibujada sobre las notas: las bandas claras son las notas de la tonalidad.</p>
+  <ol>
+    <li>Pulsa <strong>Corregir afinación</strong>.</li>
+    <li><strong>Escala</strong>: con la tonalidad del proyecto, cada nota va a la nota buena más cercana de esa escala. Con <strong>Cromática</strong> va a cualquiera de las 12 notas.</li>
+    <li><strong>Intensidad</strong>: cuánto se corrige. Al 100 % todas las notas quedan justas.</li>
+    <li><strong>Robot ↔ Natural</strong>: hacia Robot la corrección es instantánea (el efecto de voz robótica tan conocido); hacia Natural llega poco a poco y conserva el vibrato.</li>
+    <li>Compara con <strong>Original</strong> y <strong>Corregido</strong>. <strong>Quitar</strong> vuelve al audio de antes: el original nunca se pierde y se guarda con el proyecto.</li>
+  </ol>
+  <p class="tip">La afinación funciona con una sola nota a la vez. Con acordes o con varias voces juntas te avisa de que no encuentra la melodía.</p>
 
   <h2 id="tocar">Tocar y grabar notas</h2>
   <p>Elige una pista de notas haciendo clic en su nombre. Abajo, en la pestaña <strong>Teclado</strong>, tienes dos octavas.</p>

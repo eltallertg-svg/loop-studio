@@ -49,6 +49,7 @@ export function mountProject(app) {
     app.sel = { t: 0, s: Math.max(0, session.tracks[0].cells.findIndex(Boolean)) };
     app.mixMaster = false; app.edTab = 'keys';
     $('#bpm').textContent = session.bpm;
+    session.key ??= { root: 9, minor: true }; app.renderKey();
     app.renderLib(); app.setView('loops');
   }
 
