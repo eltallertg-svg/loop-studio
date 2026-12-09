@@ -4,11 +4,12 @@ import { createInstruments } from './instruments.js';
 import { generateLoop, barSec, GEN_BPM } from './loops.js';
 import { DRUM_LANES, commitQueued, isAudible } from '../model.js';
 import { STEPS } from '../music.js';
+import { songLength, sceneAt, recordBar } from '../song.js';
 import { softClipCurve } from '../../music.js';
 
 export function createEngine(session, hooks = {}) {
   let ctx = null, inst = null, master, revIn, outAn = [], playing = false;
-  let step = 0, nextT = 0, startT = 0, timer = null;
+  let step = 0, bar = 0, nextT = 0, startT = 0, timer = null;
   const stepDur = () => 60 / session.bpm / 4;
 
   /** Crea el contexto. Llamar dentro de un gesto del usuario. */
@@ -48,6 +49,7 @@ export function createEngine(session, hooks = {}) {
   function applyMix() {
     if (!ctx) return;
     const now = ctx.currentTime;
+    master.gain.setTargetAtTime((session.master ?? .7) ** 2 * 1.43, now, .015);
     session.tracks.forEach(t => {
       const n = ensureTrack(t);
       n.g.gain.setTargetAtTime(isAudible(session, t) ? t.vol ** 2 * 1.4 : 0, now, .015);
@@ -61,16 +63,25 @@ export function createEngine(session, hooks = {}) {
     const ahead = document.hidden ? 1.2 : .12;
     while (nextT < ctx.currentTime + ahead) {
       playStep(step, nextT);
-      const s = step, t = nextT;
-      setTimeout(() => playing && hooks.onStep && hooks.onStep(s), Math.max(0, (t - ctx.currentTime) * 1000));
+      const s = step, t = nextT, b = bar;
+      setTimeout(() => playing && hooks.onStep && hooks.onStep(s, b), Math.max(0, (t - ctx.currentTime) * 1000));
       nextT += stepDur();
       step = (step + 1) % STEPS;
+      if (step === 0) bar++;
     }
   }
   function playStep(st, t) {
     if (st === 0) {
       const before = session.tracks.map(x => x.playing).join();
-      commitQueued(session);
+      if (session.mode === 'song') {
+        const len = songLength(session.song);
+        if (bar >= len) bar = len && session.loopSong !== false ? 0 : bar;
+        session.tracks.forEach(tk => { tk.queued = null; tk.playing = sceneAt(session.song, tk, bar); });
+        if (!len || bar >= len) setTimeout(() => hooks.onSongEnd && hooks.onSongEnd(), Math.max(0, (t - ctx.currentTime) * 1000));
+      } else {
+        commitQueued(session);
+        if (session.arrRec) recordBar(session.song, session.tracks, session.arrRec.bar++);
+      }
       session.tracks.forEach(tk => { if (tk.pendingRec != null && tk.inOn) { const cell = tk.pendingRec; tk.pendingRec = null; startCapture(tk, cell, t); } });
       if (session.tracks.map(x => x.playing).join() !== before) setTimeout(() => hooks.onLaunch && hooks.onLaunch(), Math.max(0, (t - ctx.currentTime) * 1000));
     }
@@ -89,7 +100,7 @@ export function createEngine(session, hooks = {}) {
   function play() {
     init();
     if (playing) return;
-    playing = true; step = 0;
+    playing = true; step = 0; bar = session.mode === 'song' ? (session.songPos || 0) : 0;
     nextT = startT = ctx.currentTime + .06;
     timer = setInterval(schedule, 25); schedule();
   }

@@ -17,7 +17,7 @@
 <div id="desk" class="desk theme-dark">
   <header class="top">
     <div class="brand"><i><b></b><b></b><b></b><b></b></i>Loop Studio</div>
-    <div class="seg" id="viewSeg"><button class="on">Loops</button><button disabled aria-label="Canción (próximamente)" title="Próximamente">Canción</button><button disabled aria-label="Mezcla (próximamente)" title="Próximamente">Mezcla</button></div>
+    <div class="seg" id="viewSeg"><button class="on" data-v="loops" aria-pressed="true" title="Caja de loops y escenas">Loops</button><button data-v="song" aria-pressed="false" title="Ordena los loops en el tiempo">Canción</button><button data-v="mix" aria-pressed="false" title="Mesa de mezclas">Mezcla</button></div>
     <div class="transport">
       <button class="tbtn" id="stopBtn" title="Parar" aria-label="Parar"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg></button>
       <button class="tbtn play" id="playBtn" title="Reproducir (Espacio)" aria-label="Reproducir"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.2v11.6a.8.8 0 0 0 1.2.7l9.4-5.8a.8.8 0 0 0 0-1.4L5.2 1.5A.8.8 0 0 0 4 2.2Z" fill="currentColor"/></svg></button>
@@ -44,6 +44,8 @@
     </aside>
     <div class="main">
       <div class="grid-wrap"><div class="grid" id="grid"></div></div>
+      <div class="song-view" id="songView" hidden></div>
+      <div class="mix-view" id="mixView" hidden></div>
       <section class="editor">
         <div class="ed-main" id="edMain"></div>
         <div class="ed-side" id="edSide"></div>

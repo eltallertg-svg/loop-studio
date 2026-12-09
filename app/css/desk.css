@@ -235,3 +235,77 @@ svg{display:block}
 .help-box{width:min(1140px,100%);height:100%;background:var(--bg);border-radius:18px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid var(--line)}
 .help-box iframe{width:100%;height:100%;border:0;display:block}
 .help-x{position:absolute;top:14px;right:16px;z-index:1;padding:8px 14px;border-radius:999px;background:var(--surface);font-weight:700}
+
+/* ---------- Vistas ---------- */
+.desk [hidden]{display:none!important}
+.song-view,.mix-view{min-height:0;display:flex;flex-direction:column}
+.pill.on{background:var(--pillActiveBg);color:var(--pillActiveInk)}
+.pill.rec.on{background:var(--red);color:#fff}
+
+/* ---------- Canción ---------- */
+.song-tools{display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}
+.song-tools .lab{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-right:2px}
+.song-tools .sec{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.song-tools .sec svg{width:12px;height:12px}
+.song-tools .sp{flex:1}
+.tl-wrap{flex:1;overflow:auto;min-height:0}
+.tl{position:relative;padding-bottom:12px}
+.tl-ruler{display:flex;position:sticky;top:0;z-index:4;background:var(--bg);height:30px;border-bottom:1px solid var(--line)}
+.tl-corner{width:var(--head);flex:none;position:sticky;left:0;background:var(--bg);z-index:1;font-size:11px;color:var(--muted);font-weight:700;display:flex;align-items:center;padding-left:16px}
+.tl-bar{width:var(--bar);flex:none;font-size:10.5px;font-weight:700;color:var(--faint);text-align:left;padding-left:4px;border-left:1px solid var(--line);cursor:pointer}
+.tl-bar.used{color:var(--muted)}
+.tl-bar:hover{background:var(--surface);color:var(--ink)}
+.tl-bar.start{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--ink)}
+.tl-row{display:flex;height:68px;border-bottom:1px solid var(--line)}
+.tl-th{width:var(--head);flex:none;display:flex;align-items:center;gap:10px;padding-right:12px;position:sticky;left:0;z-index:3;background:var(--bg)}
+.tl-th .bar{width:4px;align-self:stretch;margin:12px 0;border-radius:2px}
+.tl-th .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.tl-meta{flex:1;min-width:0;display:grid;gap:5px}
+.tl-meta .tname b{font-size:13px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tl-row.cur .tname b{text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:4px}
+.brush{font:600 11.5px var(--font);color:var(--ink);background:var(--surface);border:0;border-radius:7px;padding:4px 6px;width:100%;cursor:pointer}
+.nobrush{font-size:11px;color:var(--faint);font-weight:600}
+.tl-lane{position:relative;flex:none;cursor:crosshair;touch-action:none;
+  background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px var(--bar)),
+    repeating-linear-gradient(90deg,color-mix(in srgb,var(--ink) 3%,transparent) 0 calc(var(--bar)*4),transparent calc(var(--bar)*4) calc(var(--bar)*8))}
+.rg{position:absolute;top:7px;bottom:7px;border-radius:9px;background:color-mix(in srgb,var(--c) 24%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
+.rg:hover{background:color-mix(in srgb,var(--c) 32%,var(--surface))}
+.rg.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.rg.ghost{background:color-mix(in srgb,var(--c) 30%,transparent);box-shadow:none;pointer-events:none}
+.rg-n{font-size:11px;font-weight:700;padding:5px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg canvas{flex:1;width:100%;min-height:0}
+.rg .grip{position:absolute;right:0;top:0;bottom:0;width:9px;cursor:ew-resize}
+.rg .grip::after{content:'';position:absolute;right:3px;top:35%;bottom:35%;width:2px;border-radius:1px;background:var(--c);opacity:.7}
+.tl-head,.tl-start{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;pointer-events:none;z-index:2}
+.tl-head{background:var(--ink);opacity:0}
+.tl-head.on{opacity:.9}
+.tl-start{background:var(--amber);opacity:.5}
+.song-hint{font-size:11.5px;color:var(--faint);font-weight:600;padding:8px 16px 10px}
+
+/* ---------- Mezcla ---------- */
+.mix{flex:1;display:flex;gap:8px;padding:16px;overflow:auto;min-height:0}
+.strip{width:104px;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.strip.cur{box-shadow:inset 0 0 0 1.5px var(--c)}
+.s-top{height:36px;display:grid;place-items:center}
+.s-top .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center}
+.s-top b{font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.s-kn{display:grid;justify-items:center;gap:2px}
+.s-kn .knob{width:34px;height:34px}
+.s-kn span{font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.s-fill{flex:none;height:98px}
+.s-fd{flex:1;display:flex;gap:8px;min-height:120px;width:100%;justify-content:center;padding:4px 0}
+.vf{width:30px;position:relative;cursor:ns-resize;touch-action:none}
+.vf .track{position:absolute;left:13px;width:4px;top:0;bottom:0;border-radius:2px;background:var(--surface2)}
+.vf .fill{position:absolute;left:13px;width:4px;bottom:0;border-radius:2px;background:var(--c,var(--ink))}
+.vf .thumb{position:absolute;left:2px;width:26px;height:14px;margin-bottom:-7px;border-radius:5px;background:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.vf .thumb::after{content:'';position:absolute;left:5px;right:5px;top:6px;height:2px;background:var(--bg);opacity:.5}
+.vm{width:6px;border-radius:3px;background:var(--surface2);position:relative;overflow:hidden}
+.vm i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,var(--hat) 0 70%,var(--amber) 70% 88%,var(--red) 88%);background-size:100% 100%}
+.vm.two{width:14px;display:flex;gap:2px;background:none}
+.vm.two span{flex:1;border-radius:3px;background:var(--surface2);position:relative;overflow:hidden}
+.strip .db{width:auto;text-align:center}
+.s-ms{display:flex;gap:4px;height:22px}
+.s-name{width:100%;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:6px 4px 0;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center}
+.s-name i{width:7px;height:7px;border-radius:50%;flex:none}
+.strip.master{margin-left:auto;width:112px;background:var(--surface)}
+.strip.master .vf .fill{background:var(--ink)}
