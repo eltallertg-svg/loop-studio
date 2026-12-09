@@ -133,7 +133,7 @@ svg{display:block}
 .add-track button:hover{color:var(--ink)}
 
 /* ---------- Editor inferior ---------- */
-.editor{height:320px;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 300px;min-height:0}
+.editor{height:320px;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 300px;grid-template-rows:minmax(0,1fr);min-height:0}
 .ed-main{padding:14px 18px;display:flex;flex-direction:column;min-width:0}
 .ed-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .ed-head .chip{width:10px;height:10px;border-radius:50%}
@@ -162,7 +162,7 @@ svg{display:block}
 .ed-empty{flex:1;display:grid;place-items:center;color:var(--muted);text-align:center;line-height:1.6}
 .ed-empty b{color:var(--ink);font-size:15px}
 
-.ed-side{border-left:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.ed-side{border-left:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;min-height:0}
 .ed-side h4{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700}
 .knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .kb{display:grid;justify-items:center;gap:4px}
@@ -386,3 +386,32 @@ svg{display:block}
 .pp-del{width:28px;height:28px;border-radius:8px;color:var(--muted);font-size:17px;margin-right:4px}
 .pp-del:hover{background:var(--surface2);color:var(--red)}
 .pp-empty{color:var(--muted);font-size:12px;padding:4px 10px}
+
+/* ---------- Sampler ---------- */
+.smp{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+.smp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.smp-bar .pill.on{background:var(--c);color:#16171A}
+.smp-file{cursor:pointer}
+.smp-rec{display:inline-flex;align-items:center;gap:6px;position:relative;overflow:hidden}
+.smp-rec.on{background:var(--red);color:#fff}
+.smp-rec.on::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:calc(var(--lvl,0)*100%);background:#fff;opacity:.8}
+.smp-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.smp-sens{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.smp-sens input{width:90px;accent-color:var(--c)}
+.smp-wave{flex:1;min-height:90px;border-radius:14px;background:var(--surface);position:relative;overflow:hidden;outline:none}
+.smp-wave canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.smp-drop{position:absolute;inset:0;display:none;place-items:center;font-weight:700;border:2px dashed var(--c);border-radius:14px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.smp-wave.over .smp-drop{display:grid}
+.smp-info{display:flex;align-items:center;gap:18px;color:var(--muted);font-weight:600;font-size:12px;flex-wrap:wrap}
+.smp-info b{color:var(--ink)}
+.smp-step{display:inline-flex;align-items:center;gap:6px}
+.smp-step button{width:22px;height:22px;border-radius:7px;background:var(--surface);color:var(--ink);font-weight:800}
+.smp-step button:hover{background:var(--surface2)}
+.smp-step .lnk{width:auto;background:none;color:var(--blue);font-weight:700;padding:0 4px}
+.smp-loop{display:inline-flex;align-items:center;gap:8px}
+.smp-name{margin-left:auto;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad.has small{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pad.has i{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent)}
+.pad.over{outline:2px dashed var(--c);outline-offset:-2px}
+.pad-x{position:absolute;right:6px;bottom:6px;width:20px;height:20px;border-radius:6px;color:var(--muted);font-size:15px;line-height:1}
+.pad-x:hover{background:var(--surface2);color:var(--red)}

@@ -17,7 +17,11 @@ export function mountGrid(app, grid) {
   };
   const accepts = (t, d) => d && (d.type === t.type || (d.type === 'instrument' && t.type !== 'audio' && (t.type === 'drums') === !!d.item.kit));
   const dropInstrument = (t, ti, si) => {
-    if (setInstrument(t, app.drag.item)) { app.sel = { t: ti, s: si }; app.render(); toast(`${trackName(t)} en la pista`); }
+    if (setInstrument(t, app.drag.item)) {
+      app.sel = { t: ti, s: si };
+      if (t.inst === 'sampler') { app.edTab = 'sample'; app.ensureSample(t); }
+      app.render(); toast(`${trackName(t)} en la pista`);
+    }
     else toast('Ese instrumento no encaja en esta pista');
   };
 

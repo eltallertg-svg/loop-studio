@@ -8,6 +8,7 @@ import { setupLive } from './ui/live.js';
 import { mountSong } from './ui/song.js';
 import { mountMixer } from './ui/mixer.js';
 import { mountProject } from './ui/project.js';
+import { setupSampler } from './ui/sampler.js';
 import { demoSong, songLength } from './song.js';
 import { $, $$, toast } from './ui/controls.js';
 
@@ -79,6 +80,7 @@ app.togglePlay = () => {
 const root = document.getElementById('desk');
 mountLibrary(app, root);
 mountGrid(app, $('#grid'));
+setupSampler(app);
 mountEditor(app, $('#edMain'), $('#edSide'));
 setupLive(app);
 mountSong(app, $('#songView'));

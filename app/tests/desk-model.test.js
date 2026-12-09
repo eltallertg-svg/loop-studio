@@ -7,8 +7,8 @@ import {
 
 const byId = (s, id) => s.tracks.find(t => t.id === id);
 
-test('hay 15 instrumentos, 3 de ellos kits', () => {
-  assert.equal(INSTRUMENTS.length, 15);
+test('hay 16 instrumentos (con el sampler), 3 de ellos kits', () => {
+  assert.equal(INSTRUMENTS.length, 16);
   assert.equal(INSTRUMENTS.filter(i => i.kit).length, 3);
 });
 

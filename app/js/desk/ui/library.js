@@ -29,7 +29,8 @@ export function mountLibrary(app, root) {
   app.newTrack = I => {
     const t = addTrack(app.session, I);
     app.engine.ensureTrack(t); app.engine.applyMix();
-    app.sel = { t: app.session.tracks.indexOf(t), s: 0 }; app.edTab = 'keys';
+    app.sel = { t: app.session.tracks.indexOf(t), s: 0 }; app.edTab = I.id === 'sampler' ? 'sample' : 'keys';
+    if (I.id === 'sampler') app.ensureSample(t);
     app.render();
     toast(`Nueva pista: ${I.name}`);
     requestAnimationFrame(() => { const w = $('.grid-wrap'); w.scrollTop = w.scrollHeight; });

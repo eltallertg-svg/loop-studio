@@ -19,6 +19,7 @@ export const icon = {
   keys: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 4v6M9 4v6M12 4v6"/></svg>',
   strings: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 15 15 3M3 13l2 2M7.5 6.5c-2 0-3.5 1.5-3.5 3.5s1.5 3 3 3 3.5-1.5 3.5-3.5"/></svg>',
   guitar: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m10 8 5-5M13.5 2.5l2 2"/><path d="M8.5 6.5c-1-1-3-1-4.3.3S2.5 10 3.5 11c-.8 1.3-.6 2.8.5 3.8s2.6 1.3 3.8.5c1 1 3.2 1 4.4-.4s1.4-3.3.3-4.4"/><circle cx="8" cy="10" r="1.2"/></svg>',
+  sampler: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h1.5l1-3 1.5 6 1.2-3H9"/><rect x="2" y="10.5" width="14" height="5" rx="1.3"/><path d="M6.7 10.5v2.6M11.3 10.5v2.6M12 4.5h4M14 2.5v4"/></svg>',
   audio: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 7v4M6 4v10M9 6v6M12 3v12M15 7v4"/></svg>',
   play: '<svg width="8" height="8" viewBox="0 0 8 8"><path d="M1.5 .8v6.4L7 4z" fill="currentColor"/></svg>',
   stop: '<svg width="8" height="8" viewBox="0 0 8 8"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/></svg>',

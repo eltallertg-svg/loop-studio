@@ -13,15 +13,18 @@ export function mountEditor(app, main, side) {
 
   app.renderEditor = () => {
     const t = session.tracks[app.sel.t], c = t.cells[app.sel.s], col = cssv(t.c);
-    const scene = session.scenes[app.sel.s] || 'Escena libre', isInst = t.type === 'inst', keys = isInst && app.edTab === 'keys';
+    const scene = session.scenes[app.sel.s] || 'Escena libre', isInst = t.type === 'inst', isSmp = t.inst === 'sampler';
+    if (!isSmp && app.edTab === 'sample') app.edTab = 'keys';
+    const keys = isInst && app.edTab === 'keys', smpTab = isSmp && app.edTab === 'sample';
     main.style.setProperty('--c', col); side.style.setProperty('--c', col);
     main.innerHTML = `<div class="ed-head"><span class="chip" style="background:${col}"></span>
-      <h2>${esc(keys ? trackName(t) : (c ? c.name : 'Casilla vacía'))}</h2>
-      <small>${keys ? (app.recording ? 'Grabando en ' + esc(scene) : 'Toca con el ratón o el teclado') : esc(trackName(t)) + ' · ' + esc(scene)}</small>
+      <h2>${esc(smpTab ? 'Sampler' : keys ? trackName(t) : (c ? c.name : 'Casilla vacía'))}</h2>
+      <small>${smpTab ? 'Arrastra un audio, cárgalo o grábalo' : keys ? (app.recording ? 'Grabando en ' + esc(scene) : 'Toca con el ratón o el teclado') : esc(trackName(t)) + ' · ' + esc(scene)}</small>
       <div class="tools">
-        ${isInst ? `<div class="seg sm" id="edSeg"><button data-e="keys" class="${keys ? 'on' : ''}">Teclado</button><button data-e="notes" class="${keys ? '' : 'on'}">Notas</button></div>
-          <button class="pill" id="octDn" title="Z">− Octava</button><button class="pill" id="octUp" title="X">+ Octava</button>` : ''}
-        ${c && t.type !== 'audio' && !keys ? '<button class="pill" id="clr">Borrar</button>' : ''}
+        ${isInst ? `<div class="seg sm" id="edSeg">${isSmp ? `<button data-e="sample" class="${smpTab ? 'on' : ''}">Muestra</button>` : ''}<button data-e="keys" class="${keys ? 'on' : ''}">Teclado</button><button data-e="notes" class="${keys || smpTab ? '' : 'on'}">Notas</button></div>
+          ${smpTab ? '' : '<button class="pill" id="octDn" title="Z">− Octava</button><button class="pill" id="octUp" title="X">+ Octava</button>'}` : ''}
+        ${c && t.type === 'audio' && (c.buf || c.gen) ? '<button class="pill" id="toSmp" title="Crea una pista de Sampler con este audio troceado en golpes">Trocear en un Sampler</button>' : ''}
+        ${c && t.type !== 'audio' && !keys && !smpTab ? '<button class="pill" id="clr">Borrar</button>' : ''}
       </div></div>`;
     if (isInst) {
       $$('#edSeg button', main).forEach(b => b.onclick = () => { app.edTab = b.dataset.e; app.renderEditor(); });
@@ -30,12 +33,14 @@ export function mountEditor(app, main, side) {
         else t.low = Math.min(96, Math.max(12, t.low + d));
         app.renderEditor();
       };
-      $('#octDn', main).onclick = () => shift(-12); $('#octUp', main).onclick = () => shift(12);
+      if (!smpTab) { $('#octDn', main).onclick = () => shift(-12); $('#octUp', main).onclick = () => shift(12); }
     }
+    const toSmp = $('#toSmp', main); if (toSmp) toSmp.onclick = () => app.sliceToSampler(t, c);
     const clr = $('#clr', main);
     if (clr) clr.onclick = () => { if (t.type === 'drums') DRUM_LANES.forEach(([k]) => c.lanes[k].fill(0)); else c.notes = []; app.redrawClips(t); app.renderEditor(); };
 
-    if (keys) keyboard(t);
+    if (smpTab) app.samplerPanel(main, t);
+    else if (keys) keyboard(t);
     else if (!c && t.input) inputPanel(t);
     else if (!c) emptyPanel(t);
     else if (t.type === 'audio') wave(t, c, col);
@@ -70,7 +75,8 @@ export function mountEditor(app, main, side) {
   function wave(t, c, col) {
     main.insertAdjacentHTML('beforeend', `<div class="wave-big"><canvas></canvas><span class="ph"></span></div>
       <div class="wave-info"><span>Duración <b>1 compás</b></span><span>Se ajusta solo al tempo <b>${session.bpm} BPM</b></span><span>Original <b>${Math.round(c.bpm || GEN_BPM)} BPM</b></span></div>`);
-    requestAnimationFrame(() => drawMini($('.wave-big canvas', main), c, 'audio', col));
+    const cv = $('.wave-big canvas', main);
+    requestAnimationFrame(() => { if (cv.isConnected) drawMini(cv, c, 'audio', col); });
   }
 
   function steps(t, c) {
@@ -78,7 +84,8 @@ export function mountEditor(app, main, side) {
     seq.innerHTML = `<div class="ruler"><span></span>${Array.from({ length: STEPS }, (_, i) => `<span>${i % 4 === 0 ? i / 4 + 1 : '·'}</span>`).join('')}</div>`;
     DRUM_LANES.forEach(([k, label]) => {
       const lane = document.createElement('div'); lane.className = 'lane'; lane.style.setProperty('--c', cssv('--' + k));
-      lane.innerHTML = `<button class="ln" title="Escuchar"><i style="background:var(--${k})"></i>${label}</button>` +
+      const pad = t.pads && t.pads[k];
+      lane.innerHTML = `<button class="ln" title="${pad ? esc(pad.name) + ' · ' : ''}Escuchar"><i style="background:var(--${k})"></i>${pad ? esc(pad.name) : label}</button>` +
         c.lanes[k].map((v, i) => `<button class="stp${i % 4 === 0 ? ' beat' : ''}${v ? ' on' : ''}" data-i="${i}" aria-label="${label} paso ${i + 1}" aria-pressed="${!!v}"></button>`).join('');
       lane.querySelector('.ln').onclick = () => engine.hit(t, k);
       lane.querySelectorAll('.stp').forEach(b => b.onclick = () => {
@@ -185,13 +192,16 @@ export function mountEditor(app, main, side) {
         `<button class="chip2${I.id === t.inst ? ' on' : ''}" data-i="${I.id}" title="${I.name}">${I.name.replace('Guitarra ', 'Guit. ').replace('Piano eléctrico', 'P. eléctrico')}</button>`).join('')}</div>`);
       $$('.chip2', side).forEach(b => b.onclick = () => {
         const I = findInstrument(b.dataset.i);
-        app.live.releaseAll(); setInstrument(t, I); app.render(); engine.demoInstrument(I, t.oct || 60);
+        app.live.releaseAll(); setInstrument(t, I);
+        if (I.id === 'sampler') { app.edTab = 'sample'; app.ensureSample(t); }
+        app.render(); engine.demoInstrument(I, t.oct || 60);
       });
     }
     if (t.type === 'drums') {
       side.insertAdjacentHTML('beforeend', `<div class="pads">${DRUM_LANES.map(([k, l], i) =>
         `<button class="pad" data-k="${k}" style="--c:var(--${k})"><i></i><span>${l}</span><small>Tecla ${'ASDF'[i]}</small></button>`).join('')}</div>`);
       $$('.pad', side).forEach(p => p.addEventListener('pointerdown', () => app.live.hitPad(p.dataset.k)));
+      app.padSamples(side, t);
     } else if (t.type === 'inst') {
       const m = app.live.midi;
       side.insertAdjacentHTML('beforeend', `<div class="midi${m.state === 'on' ? ' on' : ''}"><i></i><span>${m.state === 'on' ? 'MIDI: ' + esc(m.name) : m.state === 'none' ? 'Ningún teclado MIDI conectado' : 'Teclado MIDI'}</span>${m.native ? '' : `<button class="pill" id="midiBtn">${m.state === 'off' ? 'Conectar' : 'Buscar'}</button>`}</div>`);

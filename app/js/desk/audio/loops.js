@@ -26,3 +26,21 @@ export async function generateLoop(kind) {
   cache[kind] = await oc.startRendering();
   return cache[kind];
 }
+
+/** Muestra de ejemplo para el sampler: un coro sintético en Do 4, de 2 segundos. */
+let voz = null;
+export function generateSample() {
+  return voz ??= (async () => {
+    const sr = 44100, secs = 2, oc = new OfflineAudioContext(1, sr * secs, sr), f = 261.63;
+    const g = oc.createGain(), lpf = oc.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 3800;
+    g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.55, .12); g.gain.setValueAtTime(.55, secs - .3); g.gain.linearRampToValueAtTime(0, secs);
+    const vib = oc.createOscillator(), vg = oc.createGain(); vib.frequency.value = 5.2; vg.gain.value = 9; vib.connect(vg); vib.start(0);
+    [[800, 6, 1], [1150, 8, .6], [2900, 10, .25]].forEach(([ff, q, a]) => {
+      const bp = oc.createBiquadFilter(), bg = oc.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; bg.gain.value = a * 3;
+      [-8, 0, 9].forEach(d => { const o = oc.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; vg.connect(o.detune); o.connect(bp); o.start(0); });
+      bp.connect(bg); bg.connect(lpf);
+    });
+    lpf.connect(g); g.connect(oc.destination);
+    return oc.startRendering();
+  })();
+}
