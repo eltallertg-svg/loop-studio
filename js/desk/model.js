@@ -69,6 +69,7 @@ const lib = (k, name) => cloneLoop(LIBRARY[k].find(x => x.name === name));
 
 let nextId = 1;
 export function makeTrack(o) {
+  const num = /^t(\d+)$/.exec(o.id || ''); if (num) nextId = Math.max(nextId, +num[1] + 1);
   const t = { id: o.id || 't' + nextId++, vol: .7, pan: 0, mute: false, solo: false, playing: -1, queued: null, cells: Array(SCENES.length).fill(null), fx: defaultFx(), ...o };
   if (t.type === 'inst') { const I = findInstrument(t.inst); t.low ??= I.low; t.oct ??= defaultOctave(I); }
   return t;

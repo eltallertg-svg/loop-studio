@@ -355,3 +355,34 @@ svg{display:block}
 .mix-view .mix{padding-bottom:10px}
 .mix-view .strip{gap:8px;padding-top:10px}
 .mix-view .s-fd{min-height:90px}
+
+/* ---------- Proyecto ---------- */
+.brand{width:auto;min-width:214px}
+.proj{position:relative}
+#projBtn{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;padding:6px 8px;border-radius:9px;max-width:200px}
+#projBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#projBtn svg{color:var(--muted);flex:none}
+#projBtn:hover{background:var(--surface)}
+#projBtn.unsaved span::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);margin-left:6px;vertical-align:2px}
+.proj-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:30;width:330px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:14px;display:flex;flex-direction:column;gap:10px;font-weight:600;font-size:13px}
+.pp-name{display:grid;gap:5px}
+.pp-name span,.pp-h{font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.pp-name input{font:700 15px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;user-select:text;-webkit-user-select:text}
+.pp-name input:focus{outline:2px solid var(--blue);outline-offset:0}
+.pp-row{display:flex;align-items:center;gap:10px}
+.pp-st{font-size:11.5px;color:var(--muted)}
+.pp-sep{height:1px;background:var(--line)}
+.pp-item{display:grid;text-align:left;gap:2px;padding:8px 10px;border-radius:10px}
+.pp-item:hover{background:var(--surface)}
+.pp-item span{font-size:11.5px;color:var(--muted);font-weight:600}
+.pp-item[disabled]{opacity:.6;cursor:default}
+.pp-list{display:grid;gap:2px;max-height:220px;overflow:auto}
+.pp-p{display:flex;align-items:center;border-radius:10px}
+.pp-p:hover,.pp-p.cur{background:var(--surface)}
+.pp-open{flex:1;display:grid;text-align:left;padding:7px 10px;gap:1px;min-width:0}
+.pp-open b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-open span{font-size:11px;color:var(--muted)}
+.pp-p.cur .pp-open b::after{content:' · abierto';color:var(--muted);font-weight:600}
+.pp-del{width:28px;height:28px;border-radius:8px;color:var(--muted);font-size:17px;margin-right:4px}
+.pp-del:hover{background:var(--surface2);color:var(--red)}
+.pp-empty{color:var(--muted);font-size:12px;padding:4px 10px}

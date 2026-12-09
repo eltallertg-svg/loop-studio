@@ -72,6 +72,8 @@ td:first-child{white-space:nowrap;width:1%}
   <a href="#guitarra">Guitarra y micrófono</a>
   <a href="#midi">Teclado MIDI</a>
   <a href="#audios">Tus propios audios</a>
+  <a href="#proyectos">Guardar y exportar</a>
+  <a href="#flashback">Flashback</a>
   <a href="#atajos">Atajos de teclado</a>
   <a href="#problemas">Si algo no funciona</a>
 </nav>
@@ -102,7 +104,7 @@ td:first-child{white-space:nowrap;width:1%}
     <div><b>Editor</b>Teclado, notas, pasos o forma de onda · sonido de la pista</div>
   </div>
   <ul>
-    <li><strong>Barra superior.</strong> A la izquierda eliges la vista: <strong>Loops</strong> (la caja de loops), <strong>Canción</strong> (los loops ordenados en el tiempo) o <strong>Mezcla</strong> (la mesa de mezclas). Después: parar ■, reproducir ▶ y grabar ●. <strong>COMPÁS</strong> dice dónde va la música. <strong>BPM</strong> es la velocidad: arrastra el número hacia arriba o hacia abajo para cambiarla (de 60 a 200). La barra de colores es el volumen que sale por los altavoces: si llega al rojo, baja alguna pista. <strong>Ayuda</strong> abre este manual. A la derecha eliges tema <strong>Oscuro</strong> o <strong>Claro</strong>.</li>
+    <li><strong>Barra superior.</strong> A la izquierda eliges la vista: <strong>Loops</strong> (la caja de loops), <strong>Canción</strong> (los loops ordenados en el tiempo) o <strong>Mezcla</strong> (la mesa de mezclas). Antes, el <strong>nombre de tu proyecto</strong>: haz clic en él para guardar, abrir o exportar. Después: parar ■, reproducir ▶, grabar ● y Flashback (la flecha circular). <strong>COMPÁS</strong> dice dónde va la música. <strong>BPM</strong> es la velocidad: arrastra el número hacia arriba o hacia abajo para cambiarla (de 60 a 200). La barra de colores es el volumen que sale por los altavoces: si llega al rojo, baja alguna pista. <strong>Ayuda</strong> abre este manual. A la derecha eliges tema <strong>Oscuro</strong> o <strong>Claro</strong>.</li>
     <li><strong>Biblioteca</strong> (izquierda): los instrumentos y los loops que puedes usar.</li>
     <li><strong>Rejilla de loops</strong> (centro): cada fila es una pista con su color; cada columna es una escena (Intro, Estrofa, Estribillo, Final y una libre).</li>
     <li><strong>Editor</strong> (abajo): muestra lo que hayas elegido en la rejilla. A la derecha está el panel <strong>Sonido</strong> de esa pista.</li>
@@ -246,7 +248,27 @@ td:first-child{white-space:nowrap;width:1%}
 
   <h2 id="audios">Tus propios audios</h2>
   <p>En la biblioteca, pestaña <strong>Loops</strong>, al final del grupo <strong>Audios</strong> está <strong>Mis audios</strong>. Suelta ahí archivos WAV, MP3, M4A o AIFF (o haz clic para elegirlos). Aparecen en la lista y los arrastras a la pista de audio como cualquier otro loop. Se ajustan al tempo del proyecto.</p>
-  <p class="tip warn">Por ahora los audios importados y lo que grabas se pierden al cerrar la app. Guardar y exportar a WAV llega en una próxima versión.</p>
+  <p class="tip">Los audios importados y lo que grabas se guardan con el proyecto. Mira <a href="#proyectos">Guardar y exportar</a>.</p>
+
+  <h2 id="proyectos">Guardar y exportar</h2>
+  <p>Arriba a la izquierda está el nombre de tu proyecto. Haz clic en él para abrir el menú <strong>Proyecto</strong>. Un punto ámbar junto al nombre significa que hay cambios sin guardar.</p>
+  <ul>
+    <li><strong>Nombre del proyecto.</strong> Escríbelo y pulsa Intro.</li>
+    <li><strong>Guardar</strong> (<kbd>⌘</kbd> <kbd>S</kbd>) guarda todo: loops, notas, canción, mezcla, efectos, mastering y tus audios. Una vez guardado, el proyecto <strong>se guarda solo cada 30 segundos</strong> y al salir de la app.</li>
+    <li><strong>Abrir</strong> (<kbd>⌘</kbd> <kbd>O</kbd>): en la lista de abajo están tus proyectos, el más reciente primero. La <strong>×</strong> borra uno (te pide confirmación; no se puede deshacer). Al arrancar, la app abre el último proyecto con el que trabajaste.</li>
+    <li><strong>Proyecto nuevo</strong> (<kbd>⌘</kbd> <kbd>N</kbd> en la app de Mac): las mismas pistas, vacías. Si el proyecto actual ya estaba guardado, antes guarda los cambios.</li>
+    <li><strong>Exportar canción (WAV)</strong> (<kbd>⌘</kbd> <kbd>E</kbd>) convierte la vista <strong>Canción</strong> entera en un archivo de audio, con efectos y mastering, listo para escuchar o compartir. Tarda unos segundos; verás el porcentaje abajo. En la app de Mac eliges dónde guardarlo; en el navegador va a Descargas.</li>
+    <li><strong>Exportar en alta calidad</strong> hace un WAV de 24 bits, para seguir trabajando la canción en otro programa.</li>
+  </ul>
+  <p class="tip">Los proyectos se guardan dentro de la app (o del navegador, si usas la versión web), no como archivos sueltos. Si borras los datos del navegador, se borran también: exporta a WAV lo que quieras conservar.</p>
+
+  <h2 id="flashback">Flashback</h2>
+  <p>¿Has tocado algo bonito sin estar grabando? La app lo recuerda. Pulsa el botón <strong>Flashback</strong> (la flecha circular, junto a ●) o <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>: el último compás que tocaste se convierte en un loop nuevo llamado «Flashback».</p>
+  <ul>
+    <li>Funciona con el teclado en pantalla, el teclado del ordenador, los pads y el teclado MIDI.</li>
+    <li>Con la música sonando, las notas caen en su sitio del compás. Con la música parada, la primera nota que tocas marca el principio del compás, al tempo que tengas puesto.</li>
+    <li>El loop va a la casilla elegida si está vacía; si no, a la primera casilla libre de esa pista. Si la música suena, empieza a sonar en el siguiente compás.</li>
+  </ul>
 
   <h2 id="atajos">Atajos de teclado</h2>
   <table>
@@ -258,6 +280,11 @@ td:first-child{white-space:nowrap;width:1%}
     <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd></td><td>Bombo, caja, hi-hat y percusión (pista de batería)</td></tr>
     <tr><td><kbd>Alt</kbd> al soltar</td><td>Copiar un loop en vez de moverlo</td></tr>
     <tr><td>Doble clic</td><td>En un control: valor normal · en un instrumento: pista nueva · en una casilla: lanzar</td></tr>
+    <tr><td><kbd>⌘</kbd> <kbd>S</kbd></td><td>Guardar el proyecto</td></tr>
+    <tr><td><kbd>⌘</kbd> <kbd>O</kbd></td><td>Abrir un proyecto</td></tr>
+    <tr><td><kbd>⌘</kbd> <kbd>N</kbd></td><td>Proyecto nuevo (app de Mac)</td></tr>
+    <tr><td><kbd>⌘</kbd> <kbd>E</kbd></td><td>Exportar la canción a WAV</td></tr>
+    <tr><td><kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd></td><td>Flashback: convertir en loop lo último que has tocado</td></tr>
     <tr><td><kbd>⌘</kbd> <kbd>R</kbd></td><td>Recargar (app de Mac; se pierde lo no guardado)</td></tr>
     <tr><td><kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>F</kbd></td><td>Pantalla completa (app de Mac)</td></tr>
   </table>
