@@ -93,7 +93,7 @@ export function setupLive(app) {
   /* ---- Teclado del ordenador ---- */
   const typing = e => e.target.closest && e.target.closest('input, textarea, [contenteditable]');
   addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || !document.getElementById('help')?.hidden) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) app.togglePlay(); return; }
     if (e.repeat) return;
     const t = session.tracks[app.sel.t];

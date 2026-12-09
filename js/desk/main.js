@@ -90,6 +90,18 @@ $('#themeSeg').addEventListener('click', e => { const b = e.target.closest('butt
 let saved = 'dark'; try { saved = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch {}
 setTheme(saved);
 
+/* ---- Manual ---- */
+const help = $('#help');
+const closeHelp = () => { help.hidden = true; $('#helpBtn').focus(); };
+$('#helpBtn').onclick = () => {
+  const src = 'manual.html?tema=' + (root.classList.contains('theme-light') ? 'light' : 'dark');
+  if ($('#helpFrame').getAttribute('src') !== src) $('#helpFrame').src = src;
+  help.hidden = false; $('#helpX').focus();
+};
+$('#helpX').onclick = closeHelp;
+help.addEventListener('click', e => { if (e.target === help) closeHelp(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !help.hidden) closeHelp(); });
+
 /* ---- Medidores ---- */
 function meters() {
   if (app.engine.ctx) {

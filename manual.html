@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual · Loop Studio</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
+<style>
+:root{--kick:#F2A93B;--snare:#4C8DF6;--hat:#4FC3A1;--perc:#A98BF0;--bass:#F07A6A;--synth:#E6CF4E;--red:#E5484D;
+  --bg:#111214;--panel:#16171A;--surface:#202125;--surface2:#2A2B30;--line:rgba(255,255,255,.08);--ink:#F3F1EC;--muted:#9A9BA1}
+@media (prefers-color-scheme:light){:root{--bg:#EDEBE6;--panel:#F6F4F0;--surface:#FFFFFF;--surface2:#ECE9E3;--line:rgba(18,19,22,.1);--ink:#131417;--muted:#6E6E73}}
+:root[data-tema=dark]{--bg:#111214;--panel:#16171A;--surface:#202125;--surface2:#2A2B30;--line:rgba(255,255,255,.08);--ink:#F3F1EC;--muted:#9A9BA1}
+:root[data-tema=light]{--bg:#EDEBE6;--panel:#F6F4F0;--surface:#FFFFFF;--surface2:#ECE9E3;--line:rgba(18,19,22,.1);--ink:#131417;--muted:#6E6E73}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 'Urbanist',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{display:grid;grid-template-columns:230px minmax(0,760px);gap:48px;max-width:1080px;margin:0 auto;padding:40px 32px 80px}
+nav{position:sticky;top:32px;align-self:start;display:grid;gap:2px}
+nav b{font-size:11px;letter-spacing:.08em;color:var(--muted);margin:14px 0 6px}
+nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:13.5px;padding:5px 10px;border-radius:8px}
+nav a:hover{color:var(--ink);background:var(--surface)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;margin-bottom:6px}
+.brand i{width:22px;height:22px;display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
+.brand i b{border-radius:3px;background:var(--surface2)}.brand i b:nth-child(1){background:var(--kick)}.brand i b:nth-child(4){background:var(--snare)}
+h1{font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin-bottom:10px}
+.lead{color:var(--muted);font-size:17px;margin-bottom:36px}
+h2{font-size:24px;font-weight:800;margin:56px 0 14px;letter-spacing:-.01em;scroll-margin-top:24px}
+h3{font-size:16px;font-weight:800;margin:26px 0 8px}
+p{margin-bottom:12px} ul,ol{margin:0 0 14px 22px} li{margin-bottom:6px}
+strong{font-weight:700}
+kbd{font:700 12px/1 'Urbanist',sans-serif;background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.steps{counter-reset:s;list-style:none;margin:0;display:grid;gap:12px}
+.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px 64px;position:relative;margin:0}
+.steps li::before{content:counter(s);position:absolute;left:18px;top:16px;width:32px;height:32px;border-radius:50%;background:var(--kick);color:#16171A;font-weight:800;display:grid;place-items:center}
+.steps li:nth-child(2)::before{background:var(--snare);color:#fff}.steps li:nth-child(3)::before{background:var(--hat)}
+.steps li:nth-child(4)::before{background:var(--perc)}.steps li:nth-child(5)::before{background:var(--bass)}
+.steps h3{margin:2px 0 6px}
+.steps p:last-child{margin:0}
+.tip{border-left:3px solid var(--hat);background:var(--panel);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;color:var(--ink)}
+.warn{border-left-color:var(--kick)}
+table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:14px}
+td,th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+td:first-child{white-space:nowrap;width:1%}
+.map{display:grid;grid-template-columns:120px 1fr;grid-template-rows:auto 90px 60px;gap:6px;margin:14px 0 20px;font-size:12px;font-weight:700}
+.map div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--muted)}
+.map .t{grid-column:1/-1;color:var(--ink)}
+.map .l{grid-row:2/4}
+.map b{display:block;color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static}}
+</style>
+<script>{ const t = new URLSearchParams(location.search).get('tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.tema = t; }</script>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Contenido">
+  <div class="brand"><i><b></b><b></b><b></b><b></b></i>Loop Studio</div>
+  <b>TUTORIAL</b>
+  <a href="#tutorial">Tu primera canción en 5 minutos</a>
+  <b>MANUAL</b>
+  <a href="#pantalla">La pantalla</a>
+  <a href="#loops">Loops y escenas</a>
+  <a href="#mezclar">Mezclar</a>
+  <a href="#instrumentos">Instrumentos</a>
+  <a href="#tocar">Tocar y grabar notas</a>
+  <a href="#editar">Editar loops</a>
+  <a href="#guitarra">Guitarra y micrófono</a>
+  <a href="#midi">Teclado MIDI</a>
+  <a href="#audios">Tus propios audios</a>
+  <a href="#atajos">Atajos de teclado</a>
+  <a href="#problemas">Si algo no funciona</a>
+</nav>
+<main>
+  <h1>Manual de Loop Studio</h1>
+  <p class="lead">Una caja de loops para hacer música: lanzas trozos de un compás, los mezclas, tocas instrumentos encima y grabas tu guitarra o tu voz. Empieza por el tutorial; el resto del manual lo puedes consultar cuando lo necesites.</p>
+
+  <h2 id="tutorial">Tu primera canción en 5 minutos</h2>
+  <ol class="steps">
+    <li><h3>Escucha lo que ya hay</h3>
+      <p>Pulsa la <kbd>barra espaciadora</kbd> (o el botón ▶ de arriba). Empieza a sonar la columna <strong>Estribillo</strong>. Ahora pulsa los títulos de arriba: <strong>Intro</strong>, <strong>Estrofa</strong>, <strong>Final</strong>. Cada uno lanza toda su columna, y el cambio siempre llega al empezar el siguiente compás, así nunca se descuadra.</p></li>
+    <li><h3>Mezcla</h3>
+      <p>A la izquierda de cada pista tienes su volumen: arrastra la barra. La ruedita de al lado mueve el sonido a la izquierda o a la derecha. <strong>M</strong> silencia la pista y <strong>S</strong> la deja sonar sola. Doble clic en una barra o ruedita la devuelve a su valor normal.</p></li>
+    <li><h3>Cambia un loop</h3>
+      <p>En la biblioteca de la izquierda, pulsa <strong>Loops</strong>. Pasa el ratón por encima de uno y pulsa el triángulo pequeño para escucharlo. Si te gusta, arrástralo a una casilla de su pista (las baterías van a la batería, los bajos y melodías a pistas de notas, los audios a la pista de audio). Haz clic en el triángulo de la casilla para lanzarlo.</p></li>
+    <li><h3>Cambia el instrumento</h3>
+      <p>Pulsa <strong>Instrumentos</strong> en la biblioteca y arrastra, por ejemplo, <strong>Guitarra eléctrica</strong> encima del nombre de la pista <strong>Synth lead</strong>. La melodía ahora suena con guitarra. Para tener una pista nueva, haz doble clic en el instrumento.</p></li>
+    <li><h3>Toca y graba</h3>
+      <p>Haz clic en el nombre de una pista de notas (por ejemplo <strong>Piano de cola</strong>). Abajo aparece un teclado: tócalo con el ratón o con las teclas <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd>… de tu ordenador. Con la música sonando, pulsa el botón rojo <kbd>●</kbd> y toca: lo que tocas se queda guardado en el loop. Vuelve a pulsar <kbd>●</kbd> para dejar de grabar.</p></li>
+  </ol>
+  <p class="tip">Ya has hecho lo esencial. Lo demás (guitarra, micrófono, teclado MIDI, tus audios) está explicado abajo.</p>
+
+  <h2 id="pantalla">La pantalla</h2>
+  <div class="map" aria-hidden="true">
+    <div class="t"><b>Barra superior</b>Parar, reproducir, grabar · compás · tempo · nivel de salida · tema</div>
+    <div class="l"><b>Biblioteca</b>Instrumentos y loops para arrastrar</div>
+    <div><b>Rejilla de loops</b>Una fila por pista, una columna por escena</div>
+    <div><b>Editor</b>Teclado, notas, pasos o forma de onda · sonido de la pista</div>
+  </div>
+  <ul>
+    <li><strong>Barra superior.</strong> Parar ■, reproducir ▶ y grabar ●. <strong>COMPÁS</strong> dice dónde va la música. <strong>BPM</strong> es la velocidad: arrastra el número hacia arriba o hacia abajo para cambiarla (de 60 a 200). La barra de colores es el volumen que sale por los altavoces: si llega al rojo, baja alguna pista. A la derecha eliges tema <strong>Oscuro</strong> o <strong>Claro</strong>.</li>
+    <li><strong>Biblioteca</strong> (izquierda): los instrumentos y los loops que puedes usar.</li>
+    <li><strong>Rejilla de loops</strong> (centro): cada fila es una pista con su color; cada columna es una escena (Intro, Estrofa, Estribillo, Final y una libre).</li>
+    <li><strong>Editor</strong> (abajo): muestra lo que hayas elegido en la rejilla. A la derecha está el panel <strong>Sonido</strong> de esa pista.</li>
+  </ul>
+
+  <h2 id="loops">Loops y escenas</h2>
+  <p>Un <strong>loop</strong> es un trozo de música de un compás (16 pasos) que se repite. Cada casilla de la rejilla guarda un loop.</p>
+  <ul>
+    <li><strong>Lanzar un loop:</strong> clic en el triángulo de la casilla, o doble clic en la casilla. Parpadea mientras espera el siguiente compás y se ilumina cuando suena. Una barra fina debajo muestra por dónde va.</li>
+    <li><strong>Parar un loop:</strong> pulsa otra vez el cuadrado de la casilla que suena. Se para al terminar el compás.</li>
+    <li><strong>Lanzar una escena:</strong> pulsa el título de la columna. Suenan a la vez todos sus loops y se paran las pistas que no tengan nada en esa columna.</li>
+    <li><strong>Mover un loop:</strong> arrástralo a otra casilla de una pista del mismo tipo. Si mantienes <kbd>Alt</kbd> al soltarlo, se copia en vez de moverse.</li>
+    <li><strong>Elegir un loop para editarlo:</strong> un clic en la casilla. Aparece abajo, en el editor.</li>
+  </ul>
+  <p>Hay tres tipos de pista: <span class="dot" style="background:var(--kick)"></span><strong>batería</strong> (pasos), <span class="dot" style="background:var(--synth)"></span><strong>notas</strong> (bajo, piano, synth, guitarra…) y <span class="dot" style="background:var(--snare)"></span><strong>audio</strong> (grabaciones). Cada loop solo entra en pistas de su tipo.</p>
+
+  <h2 id="mezclar">Mezclar</h2>
+  <table>
+    <tr><th>Control</th><th>Qué hace</th></tr>
+    <tr><td>Barra de volumen</td><td>Sube o baja la pista. Debajo, una línea fina se mueve con lo que suena.</td></tr>
+    <tr><td>Ruedita</td><td>Panorama: a la izquierda o a la derecha. Arrastra arriba/abajo o a los lados.</td></tr>
+    <tr><td>M</td><td>Silencia la pista.</td></tr>
+    <tr><td>S</td><td>Solo: suenan solo las pistas con S encendida.</td></tr>
+    <tr><td>Reverb</td><td>En el panel Sonido: cuánto eco de sala lleva la pista.</td></tr>
+  </table>
+  <p class="tip">Doble clic en cualquier barra o ruedita la devuelve a su valor normal. También puedes usarlas con las flechas del teclado.</p>
+
+  <h2 id="instrumentos">Instrumentos</h2>
+  <p>Hay 15 instrumentos: <strong>Piano de cola, Piano eléctrico, Órgano, Cuerdas, Pizzicato, Guitarra acústica, Guitarra eléctrica, Bajo eléctrico, Bajo synth, Synth lead, Pad, Pluck</strong> y tres baterías: <strong>Kit electrónico, Kit 808</strong> y <strong>Kit acústico</strong>.</p>
+  <ul>
+    <li><strong>Escuchar un instrumento:</strong> triángulo pequeño a la derecha de su nombre en la biblioteca.</li>
+    <li><strong>Cambiar el de una pista:</strong> arrástralo encima del nombre de la pista o de una casilla. También puedes elegirlo en los botones de la sección <strong>Instrumento</strong> del panel Sonido.</li>
+    <li><strong>Pista nueva:</strong> doble clic en el instrumento, o arrástralo a <strong>Añadir pista</strong> al final de la rejilla.</li>
+    <li><strong>Darle carácter:</strong> en el panel Sonido. Notas: <strong>Brillo</strong>, <strong>Caída</strong> (cuánto dura cada nota), <strong>Carácter</strong> y <strong>Reverb</strong>. Batería: <strong>Tono</strong>, <strong>Caída</strong>, <strong>Brillo</strong> y <strong>Reverb</strong>.</li>
+  </ul>
+
+  <h2 id="tocar">Tocar y grabar notas</h2>
+  <p>Elige una pista de notas haciendo clic en su nombre. Abajo, en la pestaña <strong>Teclado</strong>, tienes dos octavas.</p>
+  <ul>
+    <li>Tócalo con el ratón (puedes arrastrar por las teclas) o con el teclado del ordenador. Las teclas blancas son <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>Ñ</kbd> y las negras <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd>.</li>
+    <li><kbd>Z</kbd> baja una octava y <kbd>X</kbd> la sube (o los botones <strong>− Octava</strong> y <strong>+ Octava</strong>).</li>
+    <li>En una pista de batería, los pads se tocan con <kbd>A</kbd> bombo, <kbd>S</kbd> caja, <kbd>D</kbd> hi-hat y <kbd>F</kbd> percusión.</li>
+  </ul>
+  <h3>Grabar</h3>
+  <ol>
+    <li>Pon la música en marcha.</li>
+    <li>Pulsa <kbd>●</kbd> (se pone rojo).</li>
+    <li>Toca. Las notas se guardan en el loop que está sonando en esa pista, ajustadas al paso más cercano. Si la pista no tenía nada sonando, se crea un loop nuevo llamado <strong>Grabación</strong>.</li>
+    <li>Pulsa <kbd>●</kbd> otra vez para terminar.</li>
+  </ol>
+  <p class="tip warn">Lo grabado se suma a lo que ya había. Si quieres empezar de cero, abre la pestaña <strong>Notas</strong> y pulsa <strong>Borrar</strong>.</p>
+
+  <h2 id="editar">Editar loops</h2>
+  <h3>Batería: pasos</h3>
+  <p>Cuatro filas (Bombo, Caja, Hi-hat, Perc) de 16 pasos. Clic en un paso para encenderlo o apagarlo. Los pasos más oscuros marcan el inicio de cada tiempo. Clic en el nombre de la fila para oírla.</p>
+  <h3>Notas: el editor de notas</h3>
+  <p>En una pista de notas, pestaña <strong>Notas</strong>. Cada fila es una nota (las de fondo oscuro son las teclas negras) y cada columna un paso.</p>
+  <ul>
+    <li><strong>Poner una nota:</strong> clic en una casilla vacía.</li>
+    <li><strong>Alargarla:</strong> haz clic y, sin soltar, arrastra a la derecha.</li>
+    <li><strong>Quitarla:</strong> clic encima de la nota.</li>
+    <li>Si alguna nota queda fuera de la vista, un aviso te lo dice: usa <strong>± Octava</strong>.</li>
+  </ul>
+  <h3>Audio: forma de onda</h3>
+  <p>Los loops de audio muestran su forma de onda. Se ajustan solos al tempo: si cambias los BPM, el audio se acelera o se frena para seguir encajando.</p>
+
+  <h2 id="guitarra">Guitarra y micrófono</h2>
+  <p>Usa la pista <strong>Guitarra / Micro</strong>.</p>
+  <ol>
+    <li><strong>Conecta.</strong> Para la voz vale el micrófono del Mac. Para la guitarra necesitas una interfaz de audio (una cajita USB con entrada de jack) o un cable de guitarra a USB. Conéctala antes de abrir la app.</li>
+    <li><strong>Pulsa Entrada.</strong> La primera vez, el Mac pregunta si Loop Studio puede usar el micrófono: di que sí. La barrita de al lado se mueve cuando suena tu guitarra o tu voz.</li>
+    <li><strong>Escucha</strong> (opcional) te deja oírte mientras tocas. <strong>Usa auriculares</strong>: con altavoces se acopla y pita.</li>
+    <li><strong>Graba.</strong> Haz clic en una casilla vacía de la pista y pulsa <strong>Grabar 1 compás</strong>. La grabación espera al principio del siguiente compás y dura un compás exacto.</li>
+    <li>Al terminar aparece una casilla <strong>Toma 1</strong> (luego Toma 2, 3…) que empieza a sonar en el siguiente compás.</li>
+  </ol>
+  <p class="tip">Para elegir qué entrada usa (micrófono o interfaz), cámbiala en <strong>Ajustes del Sistema › Sonido › Entrada</strong> del Mac antes de pulsar Entrada.</p>
+
+  <h2 id="midi">Teclado MIDI</h2>
+  <ul>
+    <li>Conecta el teclado por USB. En la <strong>app de Mac</strong> se detecta solo: en el panel Sonido verás <strong>MIDI:</strong> y su nombre.</li>
+    <li>En el navegador (Chrome o Edge), pulsa <strong>Conectar</strong> en el panel Sonido y acepta el permiso. Safari no admite teclados MIDI.</li>
+    <li>Las notas van a la pista elegida. Si es una batería, las notas de batería estándar tocan los pads (Do 2 bombo, Re 2 caja, Fa# 2 hi-hat).</li>
+    <li>Con <kbd>●</kbd> activado también graba lo que tocas.</li>
+  </ul>
+
+  <h2 id="audios">Tus propios audios</h2>
+  <p>En la biblioteca, pestaña <strong>Loops</strong>, al final del grupo <strong>Audios</strong> está <strong>Mis audios</strong>. Suelta ahí archivos WAV, MP3, M4A o AIFF (o haz clic para elegirlos). Aparecen en la lista y los arrastras a la pista de audio como cualquier otro loop. Se ajustan al tempo del proyecto.</p>
+  <p class="tip warn">Por ahora los audios importados y lo que grabas se pierden al cerrar la app. Guardar y exportar a WAV llega en una próxima versión.</p>
+
+  <h2 id="atajos">Atajos de teclado</h2>
+  <table>
+    <tr><th>Tecla</th><th>Acción</th></tr>
+    <tr><td><kbd>Espacio</kbd></td><td>Reproducir / parar</td></tr>
+    <tr><td><kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> … <kbd>Ñ</kbd></td><td>Tocar notas (pista de notas)</td></tr>
+    <tr><td><kbd>Z</kbd> / <kbd>X</kbd></td><td>Bajar / subir una octava</td></tr>
+    <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd></td><td>Bombo, caja, hi-hat y percusión (pista de batería)</td></tr>
+    <tr><td><kbd>Alt</kbd> al soltar</td><td>Copiar un loop en vez de moverlo</td></tr>
+    <tr><td>Doble clic</td><td>En un control: valor normal · en un instrumento: pista nueva · en una casilla: lanzar</td></tr>
+    <tr><td><kbd>⌘</kbd> <kbd>R</kbd></td><td>Recargar (app de Mac; se pierde lo no guardado)</td></tr>
+    <tr><td><kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>F</kbd></td><td>Pantalla completa (app de Mac)</td></tr>
+  </table>
+
+  <h2 id="problemas">Si algo no funciona</h2>
+  <h3>No suena nada</h3>
+  <p>Comprueba el volumen del Mac y que la barra de nivel de arriba se mueve. Si se mueve pero no oyes nada, mira la salida en <strong>Ajustes del Sistema › Sonido › Salida</strong>. Revisa que ninguna pista tenga <strong>S</strong> encendida sin querer.</p>
+  <h3>Suena distorsionado o muy fuerte</h3>
+  <p>Si la barra de nivel llega al rojo, baja el volumen de las pistas más fuertes. La salida está protegida para que no rompa, pero con todo al máximo se aplana.</p>
+  <h3>La entrada no funciona</h3>
+  <p>Si dijiste que no al permiso, ve a <strong>Ajustes del Sistema › Privacidad y seguridad › Micrófono</strong>, activa Loop Studio y vuelve a abrir la app.</p>
+  <h3>El teclado MIDI no aparece</h3>
+  <p>Conéctalo y cierra y abre la app. Algunos teclados necesitan estar encendidos antes de abrirla.</p>
+  <h3>Las teclas del ordenador no tocan</h3>
+  <p>Haz clic en el nombre de una pista de notas para elegirla, y comprueba que no estás escribiendo en otro campo.</p>
+  <h3>La versión de iPhone</h3>
+  <p>En un ordenador se abre esta versión ancha. Para ver la de iPhone en el ordenador, añade <strong>?movil</strong> al final de la dirección.</p>
+</main>
+</div>
+</body>
+</html>
