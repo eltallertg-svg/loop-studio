@@ -3,6 +3,7 @@
 // así funciona sin conexión y sin servidor.
 
 import Cocoa
+import CoreMIDI
 import WebKit
 
 let appScheme = "loopstudio"
@@ -55,9 +56,71 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 }
 
+/// Teclados y controladores MIDI (CoreMIDI): WKWebView no tiene Web MIDI, así que las notas
+/// se pasan a la página con window.loopStudioMidi([estado, dato1, dato2]).
+final class MidiBridge {
+    private var client = MIDIClientRef()
+    private var port = MIDIPortRef()
+    private var send: ((String) -> Void)?
+
+    func start(_ send: @escaping (String) -> Void) {
+        self.send = send
+        MIDIClientCreateWithBlock("Loop Studio" as CFString, &client) { [weak self] note in
+            if note.pointee.messageID == .msgSetupChanged {
+                DispatchQueue.main.async { self?.connectAll(); self?.announce() }
+            }
+        }
+        MIDIInputPortCreateWithBlock(client, "Entrada" as CFString, &port) { [weak self] list, _ in
+            var messages: [[UInt8]] = []
+            for packet in list.unsafeSequence() {
+                let bytes = withUnsafeBytes(of: packet.pointee.data) { Array($0.prefix(Int(packet.pointee.length))) }
+                messages += MidiBridge.parse(bytes)
+            }
+            guard !messages.isEmpty else { return }
+            DispatchQueue.main.async {
+                for m in messages { self?.send?("window.loopStudioMidi && window.loopStudioMidi([\(m[0]),\(m[1]),\(m[2])])") }
+            }
+        }
+        connectAll()
+    }
+
+    private func connectAll() {
+        for i in 0..<MIDIGetNumberOfSources() { MIDIPortConnectSource(port, MIDIGetSource(i), nil) }
+    }
+
+    /// Dice a la página qué aparatos MIDI hay conectados.
+    func announce() {
+        var names: [String] = []
+        for i in 0..<MIDIGetNumberOfSources() {
+            var name: Unmanaged<CFString>?
+            if MIDIObjectGetStringProperty(MIDIGetSource(i), kMIDIPropertyDisplayName, &name) == noErr, let n = name?.takeRetainedValue() {
+                names.append(n as String)
+            }
+        }
+        let json = (try? JSONSerialization.data(withJSONObject: names)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        send?("window.loopStudioMidiDevices && window.loopStudioMidiDevices(\(json))")
+    }
+
+    /// Extrae notas (on/off) y controles de un paquete MIDI 1.0.
+    static func parse(_ bytes: [UInt8]) -> [[UInt8]] {
+        var out: [[UInt8]] = []
+        var i = 0
+        while i < bytes.count {
+            let b = bytes[i]
+            if b == 0xF0 { while i < bytes.count && bytes[i] != 0xF7 { i += 1 }; i += 1; continue }
+            if b < 0x80 || b >= 0xF0 { i += 1; continue }
+            let len = (b & 0xF0 == 0xC0 || b & 0xF0 == 0xD0) ? 2 : 3
+            if i + len <= bytes.count, [0x80, 0x90, 0xB0].contains(b & 0xF0) { out.append(Array(bytes[i..<i + 3])) }
+            i += len
+        }
+        return out
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var webView: WKWebView!
+    let midi = MidiBridge()
     let selfTest = ProcessInfo.processInfo.environment["LOOPSTUDIO_SELFTEST"] != nil
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -88,21 +151,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.setValue(false, forKey: "drawsBackground")
         if #available(macOS 13.3, *) { webView.isInspectable = true }
 
+        // Ventana grande: el 90 % del área visible de la pantalla.
+        let visible = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size = NSSize(width: max(1100, visible.width * 0.9), height: max(700, visible.height * 0.9))
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 430, height: 900),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false)
         window.title = "Loop Studio"
         window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = graphite
-        window.minSize = NSSize(width: 360, height: 640)
+        window.minSize = NSSize(width: 1100, height: 700)
         window.contentView = webView
         window.center()
-        window.setFrameAutosaveName("LoopStudioMain")
+        window.setFrameAutosaveName("LoopStudioDesk")
         window.makeKeyAndOrderFront(nil)
 
-        webView.load(URLRequest(url: URL(string: "\(appScheme)://app/index.html")!))
+        webView.load(URLRequest(url: URL(string: "\(appScheme)://app/escritorio.html")!))
+        midi.start { [weak self] js in self?.webView.evaluateJavaScript(js, completionHandler: nil) }
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -116,19 +183,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        midi.announce()
         guard selfTest else { return }
-        // Prueba automática: arranca el transporte y comprueba que el audio corre.
+        // Prueba automática: arranca el transporte, toca una nota por el puente MIDI y comprueba que suena.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-          webView.evaluateJavaScript("window.loopStudio.engine.start(); 0") { _, _ in
+          webView.evaluateJavaScript("window.loopStudio.togglePlay(); window.loopStudioMidi([0x90, 60, 100]); 0") { _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 let probe = """
                     JSON.stringify({
-                      audio: Tone.getContext().state,
+                      audio: window.loopStudio.engine.ctx.state,
                       playing: window.loopStudio.engine.isPlaying(),
-                      peak: window.loopStudio.engine.peak(),
-                      steps: document.querySelectorAll('.step').length,
+                      peak: Math.max(...window.loopStudio.engine.outLevels()),
+                      tracks: document.querySelectorAll('.thead').length,
+                      clips: document.querySelectorAll('.clip.full').length,
+                      midiBridge: typeof window.loopStudioMidi,
                       storage: (() => { try { localStorage.setItem('t', '1'); return localStorage.getItem('t') === '1'; } catch (e) { return String(e); } })(),
-                      font: document.fonts.check('16px Urbanist')
+                      font: document.fonts.check('16px Urbanist'),
+                      media: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+                      width: innerWidth
                     })
                     """
                 webView.evaluateJavaScript(probe) { result, error in
@@ -139,6 +211,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             }
           }
         }
+    }
+
+    // Micrófono o interfaz de audio: macOS pide permiso la primera vez.
+    @available(macOS 12.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(origin.protocol == appScheme && type == .microphone ? .grant : .deny)
     }
 
     // Enlaces externos en el navegador del sistema.

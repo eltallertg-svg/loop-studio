@@ -1,0 +1,185 @@
+// Motor de audio de escritorio: cadenas por pista, reverb compartida, salida protegida,
+// programador con margen, notas en vivo y grabación de la entrada de audio.
+import { createInstruments } from './instruments.js';
+import { generateLoop, barSec, GEN_BPM } from './loops.js';
+import { DRUM_LANES, commitQueued, isAudible } from '../model.js';
+import { STEPS } from '../music.js';
+import { softClipCurve } from '../../music.js';
+
+export function createEngine(session, hooks = {}) {
+  let ctx = null, inst = null, master, revIn, outAn = [], playing = false;
+  let step = 0, nextT = 0, startT = 0, timer = null;
+  const stepDur = () => 60 / session.bpm / 4;
+
+  /** Crea el contexto. Llamar dentro de un gesto del usuario. */
+  function init() {
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return ctx; }
+    ctx = new AudioContext({ latencyHint: 'interactive' });
+    inst = createInstruments(ctx);
+    master = ctx.createGain(); master.gain.value = .7;
+    const glue = ctx.createDynamicsCompressor();
+    glue.threshold.value = -14; glue.ratio.value = 3; glue.attack.value = .01; glue.release.value = .2;
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -4; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = .002; limit.release.value = .1;
+    const clip = ctx.createWaveShaper(); clip.curve = new Float32Array(softClipCurve()); clip.oversample = '2x';
+    master.connect(glue); glue.connect(limit); limit.connect(clip); clip.connect(ctx.destination);
+    const split = ctx.createChannelSplitter(2); clip.connect(split);
+    outAn = [0, 1].map(ch => { const a = ctx.createAnalyser(); a.fftSize = 512; split.connect(a, ch); return a; });
+    // Reverb compartida
+    const conv = ctx.createConvolver(), len = ctx.sampleRate * 2.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
+    conv.buffer = ir; revIn = ctx.createGain();
+    const rg = ctx.createGain(); rg.gain.value = .5;
+    revIn.connect(conv); conv.connect(rg); rg.connect(master);
+    session.tracks.forEach(ensureTrack);
+    applyMix();
+    return ctx;
+  }
+
+  const nodes = new Map();
+  function ensureTrack(t) {
+    if (!ctx || nodes.has(t.id)) return nodes.get(t.id);
+    const n = { in: ctx.createGain(), g: ctx.createGain(), p: ctx.createStereoPanner(), send: ctx.createGain(), an: ctx.createAnalyser() };
+    n.an.fftSize = 256;
+    n.in.connect(n.g); n.g.connect(n.p); n.p.connect(master); n.p.connect(n.an); n.g.connect(n.send); n.send.connect(revIn);
+    nodes.set(t.id, n);
+    return n;
+  }
+  function applyMix() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    session.tracks.forEach(t => {
+      const n = ensureTrack(t);
+      n.g.gain.setTargetAtTime(isAudible(session, t) ? t.vol ** 2 * 1.4 : 0, now, .015);
+      n.p.pan.setTargetAtTime(t.pan, now, .015);
+      n.send.gain.setTargetAtTime(t.sound.rev ?? 0, now, .02);
+    });
+  }
+
+  /* ---- Programador ---- */
+  function schedule() {
+    const ahead = document.hidden ? 1.2 : .12;
+    while (nextT < ctx.currentTime + ahead) {
+      playStep(step, nextT);
+      const s = step, t = nextT;
+      setTimeout(() => playing && hooks.onStep && hooks.onStep(s), Math.max(0, (t - ctx.currentTime) * 1000));
+      nextT += stepDur();
+      step = (step + 1) % STEPS;
+    }
+  }
+  function playStep(st, t) {
+    if (st === 0) {
+      const before = session.tracks.map(x => x.playing).join();
+      commitQueued(session);
+      session.tracks.forEach(tk => { if (tk.pendingRec != null && tk.inOn) { const cell = tk.pendingRec; tk.pendingRec = null; startCapture(tk, cell, t); } });
+      if (session.tracks.map(x => x.playing).join() !== before) setTimeout(() => hooks.onLaunch && hooks.onLaunch(), Math.max(0, (t - ctx.currentTime) * 1000));
+    }
+    session.tracks.forEach(tk => {
+      if (tk.playing < 0) return;
+      const c = tk.cells[tk.playing]; if (!c) return;
+      const out = ensureTrack(tk).in;
+      if (tk.type === 'drums') DRUM_LANES.forEach(([k]) => { if (c.lanes[k][st]) inst.drums[k](t, tk.sound, out, k === 'hat' && st % 4 === 0); });
+      else if (tk.type === 'inst') c.notes.forEach(n => { if (n.s === st) inst.note(tk.inst, t, n.m, stepDur() * n.l * .95, tk.sound, out); });
+      else if (tk.type === 'audio' && st === 0 && c.buf) {
+        const src = ctx.createBufferSource(); src.buffer = c.buf; src.playbackRate.value = session.bpm / (c.bpm || GEN_BPM);
+        src.connect(out); src.start(t); src.stop(t + barSec(session.bpm) + .01);
+      }
+    });
+  }
+  function play() {
+    init();
+    if (playing) return;
+    playing = true; step = 0;
+    nextT = startT = ctx.currentTime + .06;
+    timer = setInterval(schedule, 25); schedule();
+  }
+  function stop() {
+    playing = false; clearInterval(timer); timer = null; step = 0;
+  }
+  /** Posición en pasos (con decimales) desde que empezó a sonar. */
+  const posSteps = () => ctx ? (ctx.currentTime - startT) / stepDur() : 0;
+
+  /* ---- Tocar en vivo ---- */
+  function hit(t, lane, accent = true) {
+    init();
+    inst.drums[lane](ctx.currentTime + .005, t.sound, ensureTrack(t).in, accent);
+  }
+  function noteOn(t, m) {
+    init();
+    const g = ctx.createGain(); g.connect(ensureTrack(t).in);
+    inst.note(t.inst, ctx.currentTime + .005, m, 6, t.sound, g);
+    return { off() { g.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => g.disconnect(), 2500); } };
+  }
+  /** Escucha un loop de la biblioteca o un instrumento, por la salida general. */
+  async function audition(type, item, sound) {
+    init();
+    const t0 = ctx.currentTime + .05, sd = stepDur();
+    if (type === 'audio') { const buf = item.buf || await generateLoop(item.gen); const s = ctx.createBufferSource(); s.buffer = buf; s.connect(master); s.start(t0); return; }
+    if (type === 'drums') { for (let i = 0; i < STEPS; i++) DRUM_LANES.forEach(([k]) => item.lanes[k][i] && inst.drums[k](t0 + i * sd, sound, master, k === 'hat' && i % 4 === 0)); return; }
+    item.notes.forEach(n => inst.note(item.inst, t0 + n.s * sd, n.m, sd * n.l * .95, sound, master));
+  }
+  function demoInstrument(I, base) {
+    init();
+    const t0 = ctx.currentTime + .05, sd = .16;
+    if (I.kit) {
+      const s = { tune: .5, decay: .5, tone: .6, kit: I.kit };
+      [['kick', 0], ['hat', 1], ['snare', 2], ['hat', 3], ['kick', 4], ['kick', 5], ['snare', 6], ['perc', 7]].forEach(([k, i]) => inst.drums[k](t0 + i * sd, s, master, true));
+      return;
+    }
+    const s = { cut: .6, res: .3, decay: .5 };
+    [0, 4, 7, 12].forEach((d, i) => inst.note(I.id, t0 + i * sd, base + d, sd * .9, s, master));
+    [0, 4, 7].forEach(d => inst.note(I.id, t0 + 4 * sd, base + d, .9, s, master));
+  }
+
+  /* ---- Entrada de audio (guitarra / micrófono) ---- */
+  async function enableInput(t) {
+    init();
+    if (t.inOn) { t.stream.getTracks().forEach(x => x.stop()); t.inOn = false; t.monitor = false; return false; }
+    t.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = ctx.createMediaStreamSource(t.stream);
+    t.inAn = ctx.createAnalyser(); t.inAn.fftSize = 512; src.connect(t.inAn);
+    t.monG = ctx.createGain(); t.monG.gain.value = 0; src.connect(t.monG); t.monG.connect(ensureTrack(t).in);
+    const proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain(); sink.gain.value = 0;
+    src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+    proc.onaudioprocess = e => { if (t.capturing) t.chunks.push({ t0: e.playbackTime, data: new Float32Array(e.inputBuffer.getChannelData(0)) }); };
+    t.inOn = true;
+    return true;
+  }
+  function setMonitor(t, on) { t.monitor = on; if (t.monG) t.monG.gain.value = on ? 1 : 0; }
+  function startCapture(t, cell, when) {
+    t.chunks = []; t.capturing = true; t.recCell = cell;
+    const dur = barSec(session.bpm), bpmAt = session.bpm;
+    setTimeout(() => hooks.onCaptureStart && hooks.onCaptureStart(t), Math.max(0, (when - ctx.currentTime) * 1000));
+    setTimeout(() => {
+      t.capturing = false;
+      const sr = ctx.sampleRate, len = Math.round(dur * sr), out = ctx.createBuffer(1, len, sr), od = out.getChannelData(0);
+      t.chunks.forEach(ch => {
+        const off = Math.round((ch.t0 - when) * sr);
+        for (let i = 0; i < ch.data.length; i++) { const j = off + i; if (j >= 0 && j < len) od[j] = ch.data[i]; }
+      });
+      t.chunks = []; t.recCell = null;
+      hooks.onCaptured && hooks.onCaptured(t, cell, out, bpmAt);
+    }, (when - ctx.currentTime + dur) * 1000 + 250);
+  }
+
+  /* ---- Medidores ---- */
+  const tmp = new Float32Array(512);
+  function peak(an) {
+    if (!an) return 0;
+    const a = tmp.subarray(0, an.fftSize); an.getFloatTimeDomainData(a);
+    let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i]));
+    return m;
+  }
+
+  return {
+    init, ensureTrack, applyMix, play, stop, posSteps, hit, noteOn, audition, demoInstrument,
+    enableInput, setMonitor,
+    get ctx() { return ctx; },
+    isPlaying: () => playing,
+    level: t => peak(nodes.get(t.id)?.an),
+    inputLevel: t => peak(t.inAn),
+    outLevels: () => outAn.map(peak),
+    decode: async ab => { init(); return ctx.decodeAudioData(ab); },
+    generateLoop,
+  };
+}

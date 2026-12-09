@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<script>
+// En un ordenador con pantalla ancha se abre la versión de escritorio (?movil para forzar esta).
+if (!/[?&]movil/.test(location.search) && matchMedia('(min-width: 1100px) and (pointer: fine)').matches) location.replace('escritorio.html');
+</script>
 <meta name="theme-color" content="#16171A">
 <title>Loop Studio</title>
 <link rel="manifest" href="manifest.webmanifest">

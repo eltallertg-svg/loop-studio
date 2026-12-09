@@ -1,6 +1,6 @@
 // Caché sin conexión: los archivos propios van primero a la red (siempre la última versión) y caen a la caché sin conexión;
 // la fuente va primero a la caché.
-const CACHE = 'ls-v2';
+const CACHE = 'ls-v3';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'vendor/tone.js',
   'css/tokens.css', 'css/app.css',
@@ -8,6 +8,9 @@ const FILES = [
   'js/audio/engine.js', 'js/audio/voices.js',
   'js/ui/icons.js', 'js/ui/knob.js', 'js/ui/fader.js', 'js/ui/eq-panel.js',
   'js/ui/shell.js', 'js/ui/pattern-view.js', 'js/ui/mix-view.js',
+  'escritorio.html', 'css/desk.css', 'js/desk/main.js', 'js/desk/music.js', 'js/desk/model.js',
+  'js/desk/audio/engine.js', 'js/desk/audio/instruments.js', 'js/desk/audio/loops.js',
+  'js/desk/ui/controls.js', 'js/desk/ui/library.js', 'js/desk/ui/grid.js', 'js/desk/ui/editor.js', 'js/desk/ui/live.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

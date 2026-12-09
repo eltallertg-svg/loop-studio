@@ -15,5 +15,7 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Loop Studio</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Loop Studio usa el micrófono o la interfaz de audio para grabar tu guitarra o tu voz.</string>
 </dict>
 </plist>
