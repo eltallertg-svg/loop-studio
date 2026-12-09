@@ -1,6 +1,7 @@
 // Modelo de la versión de escritorio: pistas × escenas, cada casilla guarda un loop de 1 compás.
 // Funciones puras sobre objetos simples; el audio y la interfaz leen de aquí.
 import { STEPS, rowsToNotes, defaultOctave, stepAt, lengthBetween } from './music.js';
+import { defaultFx } from './fx.js';
 
 export const DRUM_LANES = [['kick', 'Bombo'], ['snare', 'Caja'], ['hat', 'Hi-hat'], ['perc', 'Perc']];
 export const SCENES = ['Intro', 'Estrofa', 'Estribillo', 'Final', ''];
@@ -68,7 +69,7 @@ const lib = (k, name) => cloneLoop(LIBRARY[k].find(x => x.name === name));
 
 let nextId = 1;
 export function makeTrack(o) {
-  const t = { id: o.id || 't' + nextId++, vol: .7, pan: 0, mute: false, solo: false, playing: -1, queued: null, cells: Array(SCENES.length).fill(null), ...o };
+  const t = { id: o.id || 't' + nextId++, vol: .7, pan: 0, mute: false, solo: false, playing: -1, queued: null, cells: Array(SCENES.length).fill(null), fx: defaultFx(), ...o };
   if (t.type === 'inst') { const I = findInstrument(t.inst); t.low ??= I.low; t.oct ??= defaultOctave(I); }
   return t;
 }

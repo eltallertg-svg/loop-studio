@@ -6,9 +6,10 @@ import { DRUM_LANES, commitQueued, isAudible } from '../model.js';
 import { STEPS } from '../music.js';
 import { songLength, sceneAt, recordBar } from '../song.js';
 import { softClipCurve } from '../../music.js';
+import { defaultFx, eqDb, EQ_BANDS, satCurve, delayTime, compSettings, bandDb } from '../fx.js';
 
 export function createEngine(session, hooks = {}) {
-  let ctx = null, inst = null, master, revIn, outAn = [], playing = false;
+  let ctx = null, inst = null, master, revIn, dlyIn, dly, outAn = [], playing = false, mEq = [], mGain, preAn;
   let step = 0, bar = 0, nextT = 0, startT = 0, timer = null;
   const stepDur = () => 60 / session.bpm / 4;
 
@@ -23,7 +24,12 @@ export function createEngine(session, hooks = {}) {
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -4; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = .002; limit.release.value = .1;
     const clip = ctx.createWaveShaper(); clip.curve = new Float32Array(softClipCurve()); clip.oversample = '2x';
-    master.connect(glue); glue.connect(limit); limit.connect(clip); clip.connect(ctx.destination);
+    // Mastering: ecualizador de 3 bandas y ganancia antes del compresor y el limitador.
+    mEq = EQ_BANDS.map(([, , type, f]) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .7; return b; });
+    mGain = ctx.createGain();
+    preAn = ctx.createAnalyser(); preAn.fftSize = 4096; preAn.smoothingTimeConstant = 0; master.connect(preAn);
+    master.connect(mEq[0]); mEq[0].connect(mEq[1]); mEq[1].connect(mEq[2]); mEq[2].connect(mGain);
+    mGain.connect(glue); glue.connect(limit); limit.connect(clip); clip.connect(ctx.destination);
     const split = ctx.createChannelSplitter(2); clip.connect(split);
     outAn = [0, 1].map(ch => { const a = ctx.createAnalyser(); a.fftSize = 512; split.connect(a, ch); return a; });
     // Reverb compartida
@@ -32,6 +38,13 @@ export function createEngine(session, hooks = {}) {
     conv.buffer = ir; revIn = ctx.createGain();
     const rg = ctx.createGain(); rg.gain.value = .5;
     revIn.connect(conv); conv.connect(rg); rg.connect(master);
+    // Eco compartido a tempo, con realimentación filtrada.
+    dlyIn = ctx.createGain(); dly = ctx.createDelay(2);
+    const fb = ctx.createGain(); fb.gain.value = .38;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250;
+    const lpf = ctx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 4500;
+    const dw = ctx.createGain(); dw.gain.value = .6;
+    dlyIn.connect(dly); dly.connect(hp); hp.connect(lpf); lpf.connect(fb); fb.connect(dly); lpf.connect(dw); dw.connect(master);
     session.tracks.forEach(ensureTrack);
     applyMix();
     return ctx;
@@ -40,9 +53,17 @@ export function createEngine(session, hooks = {}) {
   const nodes = new Map();
   function ensureTrack(t) {
     if (!ctx || nodes.has(t.id)) return nodes.get(t.id);
-    const n = { in: ctx.createGain(), g: ctx.createGain(), p: ctx.createStereoPanner(), send: ctx.createGain(), an: ctx.createAnalyser() };
-    n.an.fftSize = 256;
-    n.in.connect(n.g); n.g.connect(n.p); n.p.connect(master); n.p.connect(n.an); n.g.connect(n.send); n.send.connect(revIn);
+    const g = () => ctx.createGain();
+    const n = { in: g(), g: g(), p: ctx.createStereoPanner(), send: g(), dsend: g(), an: ctx.createAnalyser(),
+      eq: EQ_BANDS.map(([, , type, f]) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .8; return b; }),
+      satDry: g(), satPre: g(), sat: ctx.createWaveShaper(), satTone: ctx.createBiquadFilter(), satWet: g(),
+      comp: ctx.createDynamicsCompressor(), makeup: g() };
+    n.an.fftSize = 256; n.sat.oversample = '4x'; n.satTone.type = 'lowpass';
+    // entrada → EQ → saturación (seca / mojada) → compresor → volumen → panorama → salida
+    n.in.connect(n.eq[0]); n.eq[0].connect(n.eq[1]); n.eq[1].connect(n.eq[2]);
+    n.eq[2].connect(n.satDry); n.eq[2].connect(n.satPre); n.satPre.connect(n.sat); n.sat.connect(n.satTone); n.satTone.connect(n.satWet);
+    n.satDry.connect(n.comp); n.satWet.connect(n.comp); n.comp.connect(n.makeup); n.makeup.connect(n.g);
+    n.g.connect(n.p); n.p.connect(master); n.p.connect(n.an); n.g.connect(n.send); n.send.connect(revIn); n.g.connect(n.dsend); n.dsend.connect(dlyIn);
     nodes.set(t.id, n);
     return n;
   }
@@ -55,7 +76,72 @@ export function createEngine(session, hooks = {}) {
       n.g.gain.setTargetAtTime(isAudible(session, t) ? t.vol ** 2 * 1.4 : 0, now, .015);
       n.p.pan.setTargetAtTime(t.pan, now, .015);
       n.send.gain.setTargetAtTime(t.sound.rev ?? 0, now, .02);
+      applyFx(t, n, now);
     });
+    dly.delayTime.setTargetAtTime(delayTime(session.bpm), now, .05);
+    applyMastering();
+  }
+
+  function applyFx(t, n, now) {
+    const fx = t.fx ??= defaultFx();
+    EQ_BANDS.forEach(([k], i) => n.eq[i].gain.setTargetAtTime(fx.eq.on ? eqDb(fx.eq[k]) : 0, now, .02));
+    const key = fx.sat.style + fx.sat.drive.toFixed(3);
+    if (n.satKey !== key) { n.sat.curve = satCurve(fx.sat.drive, fx.sat.style); n.satKey = key; }
+    n.satTone.frequency.setTargetAtTime(fx.sat.style === 'cinta' ? 7000 : 18000, now, .02);
+    n.satPre.gain.setTargetAtTime(1 + fx.sat.drive * 2, now, .02);
+    n.satWet.gain.setTargetAtTime(fx.sat.on ? .9 / (1 + fx.sat.drive) : 0, now, .02);
+    n.satDry.gain.setTargetAtTime(fx.sat.on ? .25 : 1, now, .02);
+    const c = compSettings(fx.comp.amount);
+    n.comp.threshold.setTargetAtTime(fx.comp.on ? c.threshold : 0, now, .02);
+    n.comp.ratio.setTargetAtTime(fx.comp.on ? c.ratio : 1, now, .02);
+    n.comp.attack.setTargetAtTime(c.attack, now, .02); n.comp.release.setTargetAtTime(c.release, now, .02);
+    n.makeup.gain.setTargetAtTime(fx.comp.on ? c.makeup : 1, now, .02);
+    n.dsend.gain.setTargetAtTime(fx.delay, now, .02);
+  }
+
+  function applyMastering() {
+    if (!ctx) return;
+    const m = session.mastering, r = m && m.on && m.result, now = ctx.currentTime;
+    ['low', 'mid', 'high'].forEach((k, i) => mEq[i].gain.setTargetAtTime(r ? r[k] : 0, now, .05));
+    mGain.gain.setTargetAtTime(r ? 10 ** (r.gain / 20) : 1, now, .05);
+  }
+
+  /** Escucha la mezcla unos segundos y mide graves, medios, agudos y nivel medio. */
+  function analyseMix(seconds = 6, onProgress) {
+    init();
+    const bins = preAn.frequencyBinCount, spec = new Float32Array(bins), acc = new Float64Array(bins), wave = new Float32Array(preAn.fftSize);
+    let frames = 0, sq = 0, count = 0;
+    return new Promise(resolve => {
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        preAn.getFloatFrequencyData(spec);
+        for (let i = 0; i < bins; i++) acc[i] += 10 ** (Math.max(-160, spec[i]) / 10);
+        preAn.getFloatTimeDomainData(wave);
+        for (let i = 0; i < wave.length; i++) sq += wave[i] * wave[i];
+        count += wave.length; frames++;
+        const p = (performance.now() - t0) / (seconds * 1000);
+        onProgress && onProgress(Math.min(1, p));
+        if (p >= 1) {
+          clearInterval(iv);
+          const avg = new Float32Array(bins); for (let i = 0; i < bins; i++) avg[i] = 10 * Math.log10(acc[i] / frames + 1e-16);
+          resolve({ ...bandDb(avg, ctx.sampleRate), rms: 10 * Math.log10(sq / count + 1e-12) });
+        }
+      }, 100);
+    });
+  }
+
+  /** Respuesta en dB de un ecualizador de 3 bandas con ganancias {low, mid, high} (dB). */
+  let probe = null;
+  function eqResponse(gains, freqs) {
+    if (!ctx) return null;
+    probe ??= EQ_BANDS.map(([, , type, f]) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = .8; return b; });
+    const f = new Float32Array(freqs), out = new Float32Array(freqs.length), mag = new Float32Array(freqs.length), ph = new Float32Array(freqs.length);
+    EQ_BANDS.forEach(([k], i) => {
+      probe[i].gain.value = gains[k];
+      probe[i].getFrequencyResponse(f, mag, ph);
+      for (let j = 0; j < out.length; j++) out[j] += 20 * Math.log10(mag[j]);
+    });
+    return out;
   }
 
   /* ---- Programador ---- */
@@ -183,10 +269,11 @@ export function createEngine(session, hooks = {}) {
   }
 
   return {
-    init, ensureTrack, applyMix, play, stop, posSteps, hit, noteOn, audition, demoInstrument,
+    init, ensureTrack, applyMix, applyMastering, analyseMix, eqResponse, play, stop, posSteps, hit, noteOn, audition, demoInstrument,
     enableInput, setMonitor,
     get ctx() { return ctx; },
     isPlaying: () => playing,
+    reduction: t => { const c = nodes.get(t.id)?.comp; return c ? (typeof c.reduction === 'number' ? c.reduction : c.reduction.value) : 0; },
     level: t => peak(nodes.get(t.id)?.an),
     inputLevel: t => peak(t.inAn),
     outLevels: () => outAn.map(peak),
