@@ -62,6 +62,8 @@ td:first-child{white-space:nowrap;width:1%}
   <a href="#pantalla">La pantalla</a>
   <a href="#loops">Loops y escenas</a>
   <a href="#mezclar">Mezclar</a>
+  <a href="#cancion">La vista Canción</a>
+  <a href="#mesa">La vista Mezcla</a>
   <a href="#instrumentos">Instrumentos</a>
   <a href="#tocar">Tocar y grabar notas</a>
   <a href="#editar">Editar loops</a>
@@ -98,7 +100,7 @@ td:first-child{white-space:nowrap;width:1%}
     <div><b>Editor</b>Teclado, notas, pasos o forma de onda · sonido de la pista</div>
   </div>
   <ul>
-    <li><strong>Barra superior.</strong> Parar ■, reproducir ▶ y grabar ●. <strong>COMPÁS</strong> dice dónde va la música. <strong>BPM</strong> es la velocidad: arrastra el número hacia arriba o hacia abajo para cambiarla (de 60 a 200). La barra de colores es el volumen que sale por los altavoces: si llega al rojo, baja alguna pista. A la derecha eliges tema <strong>Oscuro</strong> o <strong>Claro</strong>.</li>
+    <li><strong>Barra superior.</strong> A la izquierda eliges la vista: <strong>Loops</strong> (la caja de loops), <strong>Canción</strong> (los loops ordenados en el tiempo) o <strong>Mezcla</strong> (la mesa de mezclas). Después: parar ■, reproducir ▶ y grabar ●. <strong>COMPÁS</strong> dice dónde va la música. <strong>BPM</strong> es la velocidad: arrastra el número hacia arriba o hacia abajo para cambiarla (de 60 a 200). La barra de colores es el volumen que sale por los altavoces: si llega al rojo, baja alguna pista. <strong>Ayuda</strong> abre este manual. A la derecha eliges tema <strong>Oscuro</strong> o <strong>Claro</strong>.</li>
     <li><strong>Biblioteca</strong> (izquierda): los instrumentos y los loops que puedes usar.</li>
     <li><strong>Rejilla de loops</strong> (centro): cada fila es una pista con su color; cada columna es una escena (Intro, Estrofa, Estribillo, Final y una libre).</li>
     <li><strong>Editor</strong> (abajo): muestra lo que hayas elegido en la rejilla. A la derecha está el panel <strong>Sonido</strong> de esa pista.</li>
@@ -125,6 +127,39 @@ td:first-child{white-space:nowrap;width:1%}
     <tr><td>Reverb</td><td>En el panel Sonido: cuánto eco de sala lleva la pista.</td></tr>
   </table>
   <p class="tip">Doble clic en cualquier barra o ruedita la devuelve a su valor normal. También puedes usarlas con las flechas del teclado.</p>
+
+  <h2 id="cancion">La vista Canción</h2>
+  <p>En <strong>Loops</strong> improvisas; en <strong>Canción</strong> decides qué suena en cada momento, de principio a fin. Cada fila es una pista y cada columna un compás. Los bloques de color son loops colocados en el tiempo. Al abrirla ya hay una canción de ejemplo: Intro (4 compases), Estrofa (8), Estribillo (8) y Final (4).</p>
+  <h3>Escuchar</h3>
+  <ul>
+    <li>Pulsa <kbd>Espacio</kbd> o ▶. Una línea blanca avanza por la canción.</li>
+    <li>Haz clic en un número de la regla de arriba para elegir dónde empieza (queda marcado en ámbar).</li>
+    <li><strong>Repetir</strong> encendido: al llegar al final vuelve a empezar. Apagado: se para.</li>
+  </ul>
+  <h3>Montar la canción</h3>
+  <ul>
+    <li><strong>Añadir sección:</strong> los botones <strong>+ Intro</strong>, <strong>+ Estrofa</strong>… ponen esa escena entera al final de la canción. Elige antes si quieres <strong>4</strong> u <strong>8</strong> compases.</li>
+    <li><strong>Pintar loops:</strong> en cada pista, el desplegable dice qué loop vas a pintar. Haz clic en un compás vacío, o arrastra a lo largo de varios.</li>
+    <li><strong>Alargar o acortar un bloque:</strong> arrastra su borde derecho.</li>
+    <li><strong>Borrar un bloque:</strong> clic derecho encima (o <kbd>Alt</kbd> + clic).</li>
+    <li><strong>Editar el loop de un bloque:</strong> haz clic en él y aparece abajo, en el editor. Si lo cambias, cambia en todos los sitios donde lo uses.</li>
+    <li><strong>Vaciar</strong> quita todos los bloques. Los loops no se borran: siguen en la vista Loops.</li>
+  </ul>
+  <h3>Grabar desde Loops</h3>
+  <p>La forma más divertida de montar una canción: pulsa <strong>Grabar desde Loops</strong>. La app pasa a la vista Loops y empieza a sonar. Lanza escenas y loops como si tocaras en directo: cada compás se copia al final de la canción. Pulsa ■ para terminar y vuelve a <strong>Canción</strong> para ver lo que has grabado.</p>
+  <p class="tip">Al pasar de Loops a Canción (o al revés) la música se para, porque cada vista decide de forma distinta qué suena.</p>
+
+  <h2 id="mesa">La vista Mezcla</h2>
+  <p>Una mesa de mezclas: una tira vertical por pista y, a la derecha, la <strong>Salida</strong> general.</p>
+  <table>
+    <tr><th>En cada tira</th><th>Qué hace</th></tr>
+    <tr><td>Reverb</td><td>Cuánto eco de sala lleva la pista.</td></tr>
+    <tr><td>Ruedita de panorama</td><td>Izquierda o derecha. Debajo pone <strong>C</strong> (centro), <strong>I</strong> (izquierda) o <strong>D</strong> (derecha) y cuánto.</td></tr>
+    <tr><td>Fader</td><td>El volumen. Arrastra la pieza o haz clic en cualquier punto. Al lado, el medidor muestra lo que suena.</td></tr>
+    <tr><td>M y S</td><td>Silenciar y solo, como en la rejilla.</td></tr>
+    <tr><td>Salida</td><td>El volumen de todo. Sus dos medidores son los altavoces izquierdo y derecho.</td></tr>
+  </table>
+  <p>Todo está conectado: si bajas el volumen aquí, también baja en las otras vistas. Doble clic en un fader o una ruedita la devuelve a su valor normal.</p>
 
   <h2 id="instrumentos">Instrumentos</h2>
   <p>Hay 15 instrumentos: <strong>Piano de cola, Piano eléctrico, Órgano, Cuerdas, Pizzicato, Guitarra acústica, Guitarra eléctrica, Bajo eléctrico, Bajo synth, Synth lead, Pad, Pluck</strong> y tres baterías: <strong>Kit electrónico, Kit 808</strong> y <strong>Kit acústico</strong>.</p>
@@ -192,6 +227,7 @@ td:first-child{white-space:nowrap;width:1%}
   <table>
     <tr><th>Tecla</th><th>Acción</th></tr>
     <tr><td><kbd>Espacio</kbd></td><td>Reproducir / parar</td></tr>
+    <tr><td>Clic derecho</td><td>Borrar un bloque en la vista Canción</td></tr>
     <tr><td><kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> … <kbd>Ñ</kbd></td><td>Tocar notas (pista de notas)</td></tr>
     <tr><td><kbd>Z</kbd> / <kbd>X</kbd></td><td>Bajar / subir una octava</td></tr>
     <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd></td><td>Bombo, caja, hi-hat y percusión (pista de batería)</td></tr>

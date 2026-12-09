@@ -112,3 +112,33 @@ export function drawMini(cv, item, type, color) {
   }
   g.globalAlpha = 1;
 }
+
+/* ---- Fader vertical (mesa de mezclas) ---- */
+export function bindVSlider(el, label, get, set, def = .75) {
+  const upd = () => {
+    const p = get() * 100;
+    el.querySelector('.fill').style.height = p + '%';
+    el.querySelector('.thumb').style.bottom = p + '%';
+    label.textContent = gainDb(get()) + ' dB';
+    el.setAttribute('aria-valuenow', Math.round(p));
+  };
+  el.setAttribute('role', 'slider'); el.setAttribute('aria-orientation', 'vertical');
+  el.setAttribute('aria-valuemin', 0); el.setAttribute('aria-valuemax', 100); el.tabIndex = 0;
+  upd();
+  el.addEventListener('pointerdown', e => {
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    const r = el.getBoundingClientRect(), y0 = e.clientY, v0 = get();
+    const onThumb = e.target.closest('.thumb');
+    const mv = ev => {
+      const v = onThumb ? v0 + (y0 - ev.clientY) / r.height : (r.bottom - ev.clientY) / r.height;
+      set(Math.min(1, Math.max(0, v))); upd();
+    };
+    mv(e); el.onpointermove = mv; el.onpointerup = el.onpointercancel = () => { el.onpointermove = null; };
+  });
+  el.addEventListener('dblclick', () => { set(def); upd(); });
+  el.addEventListener('keydown', e => {
+    const d = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02 }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); set(Math.min(1, Math.max(0, get() + d))); upd(); }
+  });
+  return upd;
+}
