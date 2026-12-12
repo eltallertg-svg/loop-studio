@@ -11,6 +11,7 @@ import { mountProject } from './ui/project.js';
 import { setupSampler } from './ui/sampler.js';
 import { setupTools } from './ui/tools.js';
 import { setupLaunchpad } from './ui/launchpad.js';
+import { setupSongImport } from './ui/songimport.js';
 import { demoSong, songLength } from './song.js';
 import { $, $$, toast } from './ui/controls.js';
 
@@ -88,6 +89,7 @@ mountGrid(app, $('#grid'));
 setupSampler(app);
 setupTools(app);
 setupLaunchpad(app);
+setupSongImport(app);
 mountEditor(app, $('#edMain'), $('#edSide'));
 setupLive(app);
 mountSong(app, $('#songView'));
@@ -125,6 +127,7 @@ $('#recBtn').onclick = () => {
 };
 const bpmBox = $('#bpmBox');
 const setBpm = v => { session.bpm = Math.min(200, Math.max(60, Math.round(v))); $('#bpm').textContent = session.bpm; };
+app.setBpm = setBpm;
 bpmBox.addEventListener('pointerdown', e => {
   const y0 = e.clientY, b0 = session.bpm;
   try { bpmBox.setPointerCapture(e.pointerId); } catch {}

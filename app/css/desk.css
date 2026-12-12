@@ -512,3 +512,4 @@ svg{display:block}
 @media (max-width:1500px){.top{gap:12px;padding:0 14px}.brand{min-width:190px}.display > div{padding:0 12px}}
 .song-view,.mix-view,.lp-view,.grid-wrap{min-width:0}
 .song-tools{flex-wrap:wrap;row-gap:8px}
+.pp-item{cursor:pointer}

@@ -26,3 +26,15 @@ test('cellBar mid-region', () => {
 test('loopBars', () => {
   assert.equal(loopBars(8, 120), 4); assert.equal(loopBars(100, 120), 8); assert.equal(loopBars(.5, 120), 1);
 });
+
+import { songCell, placeSong } from '../js/desk/songaudio.js';
+import { createSong } from '../js/desk/song.js';
+test('songCell bars', () => {
+  const c = songCell('Mi tema', { duration: 61 }, { bpm: 120, off: .5 });
+  assert.equal(c.bars, 31); assert.equal(c.long, true); assert.equal(c.bpm, 120); assert.equal(c.off, .5); assert.equal(c.name, 'Mi tema');
+});
+test('placeSong paints', () => {
+  const t = { id: 'x', cells: [{ name: 's' }] }, song = createSong([t]);
+  placeSong(song, t, 0, 31);
+  assert.ok(song.bars >= 31); assert.ok(song.lanes.x.slice(0, 31).every(v => v === 0)); assert.equal(song.lanes.x[31] ?? -1, -1);
+});
