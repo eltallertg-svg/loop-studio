@@ -9,6 +9,8 @@ const KITS = {
 };
 const tr = v => 2 ** ((v - .5) * 2), dm = v => .3 + v * 1.4;
 
+import { padVoice } from '../launchpad.js';
+
 export function createInstruments(ctx) {
   const noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const nd = noiseBuf.getChannelData(0);
@@ -185,8 +187,29 @@ export function createInstruments(ctx) {
     src.connect(fl); fl.connect(g); g.connect(out); src.start(t, off); src.stop(t + len + .02);
   }
 
+  /** Un pad del Launchpad. off() lo corta (solo si el pad es «Mientras pulsas»). */
+  const reversed = new WeakMap();
+  function padHit(pad, t, semis, out) {
+    const v = padVoice(pad, semis); if (!v) return { off() {} };
+    let buf = pad.buf;
+    if (v.rev) {
+      if (!reversed.has(buf)) {
+        const r = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) { const s = buf.getChannelData(ch), d = r.getChannelData(ch); for (let i = 0, n = s.length; i < n; i++) d[i] = s[n - 1 - i]; }
+        reversed.set(buf, r);
+      }
+      buf = reversed.get(buf);
+    }
+    const src = ctx.createBufferSource(), fl = lp(v.cutoff), g = ctx.createGain(), end = t + v.length;
+    src.buffer = buf; src.playbackRate.value = v.rate;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v.vol, t + Math.min(v.atk, v.length * .9));
+    g.gain.setValueAtTime(v.vol, Math.max(t + Math.min(v.atk, v.length * .9), end - v.rel)); g.gain.linearRampToValueAtTime(0, end);
+    src.connect(fl); fl.connect(g); g.connect(out); src.start(t, v.offset, v.length * v.rate); src.stop(end + .02);
+    return { off() { if (!pad.gate) return; const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + .04); try { src.stop(n + .05); } catch {} } };
+  }
+
   return {
-    drums, drumSample,
+    drums, drumSample, padHit,
     /** Toca una nota MIDI con un instrumento (el sampler usa la muestra de la pista). */
     note(inst, when, m, dur, sound, out, smp, bpm) {
       if (inst === 'sampler') { playSample(smp, when, m, dur, sound, out, bpm); return; }

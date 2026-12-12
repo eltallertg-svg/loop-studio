@@ -100,7 +100,7 @@ export function createSession() {
 }
 
 export const trackName = t => t.name || findInstrument(t.inst).name;
-export const trackIcon = t => t.type === 'audio' ? 'audio' : CAT_ICON[findInstrument(t.inst).cat];
+export const trackIcon = t => t.type === 'audio' ? 'audio' : t.type === 'pads' ? 'pads' : CAT_ICON[findInstrument(t.inst).cat];
 
 /** Coloca una copia de un loop de la biblioteca en una casilla, si el tipo encaja. */
 export function placeLoop(session, ti, si, type, item) {

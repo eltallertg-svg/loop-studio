@@ -62,3 +62,14 @@ test('seedDemo names', () => {
   assert.equal(DEMO_PADS.length, 8);
   assert.equal(demoPattern().hits.length, 20);
 });
+
+import { padVoice, newPad } from '../js/desk/launchpad.js';
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
+test('padVoice null for empty pad', () => { assert.equal(padVoice(newPad()), null); });
+test('padVoice pitch', () => {
+  const v = padVoice(newPad({ buf: { duration: 1 }, pitch: 12 }));
+  near(v.rate, 2); near(v.length, .5);
+  near(padVoice(newPad({ buf: { duration: 1 } }), 12).rate, 2);
+});
+test('padVoice reverse offset', () => { near(padVoice(newPad({ buf: { duration: 1 }, start: .2, end: .8, rev: true })).offset, .2); });
+test('padVoice trim length', () => { near(padVoice(newPad({ buf: { duration: 1 }, start: .25, end: .75 })).length, .5); });

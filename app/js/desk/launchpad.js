@@ -41,3 +41,16 @@ export function notesLayout(key) {
 }
 export const midiToPad = m => (m >= 36 && m <= 51 ? m - 36 : -1);
 export const quantize = (pos, len = 16) => ((Math.round(pos) % len) + len) % len;
+
+/** Cómo suena un pad: velocidad, trozo del audio y envolvente (en segundos reales). null si está vacío. */
+export function padVoice(pad, semis = 0) {
+  if (!pad || !pad.buf) return null;
+  const dur = pad.buf.duration, rate = 2 ** ((pad.pitch + semis) / 12);
+  const length = Math.max(.005, (pad.end - pad.start) * dur / rate);
+  return {
+    rate, length, vol: pad.vol, rev: !!pad.rev,
+    offset: (pad.rev ? 1 - pad.end : pad.start) * dur,
+    atk: Math.max(.002, pad.atk * length), rel: Math.max(.005, pad.dec * length),
+    cutoff: 180 * 2 ** (pad.bright * 6.8),
+  };
+}
