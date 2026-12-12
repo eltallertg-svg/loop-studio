@@ -3,6 +3,7 @@
 import { createInstruments } from './instruments.js';
 import { generateLoop, generateSample, barSec, GEN_BPM } from './loops.js';
 import { DRUM_LANES, commitQueued, isAudible } from '../model.js';
+import { hitsAt } from '../launchpad.js';
 import { STEPS } from '../music.js';
 import { songLength, sceneAt, recordBar } from '../song.js';
 import { newSample } from '../sampler.js';
@@ -189,6 +190,7 @@ export function createEngine(session, hooks = {}, opts = {}) {
       const out = ensureTrack(tk).in;
       if (tk.type === 'drums') DRUM_LANES.forEach(([k]) => { if (c.lanes[k][st]) drum(tk, k, t, out, k === 'hat' && st % 4 === 0); });
       else if (tk.type === 'inst') c.notes.forEach(n => { if (n.s === st) inst.note(tk.inst, t, n.m, stepDur() * n.l * .95, tk.sound, out, tk.sample, session.bpm); });
+      else if (tk.type === 'pads') hitsAt(c, st).forEach(h => { const pad = tk.banks[h.b] && tk.banks[h.b][h.p]; if (pad) inst.padHit(pad, t, h.semis || 0, out); });
       else if (tk.type === 'audio' && st === 0 && c.buf) {
         const src = ctx.createBufferSource(); src.buffer = c.buf; src.playbackRate.value = session.bpm / (c.bpm || GEN_BPM);
         src.connect(out); src.start(t); src.stop(t + barSec(session.bpm) + .01);
@@ -226,6 +228,12 @@ export function createEngine(session, hooks = {}, opts = {}) {
   function hit(t, lane, accent = true) {
     init();
     drum(t, lane, ctx.currentTime + .005, ensureTrack(t).in, accent);
+  }
+  /** Toca un pad del Launchpad ahora mismo. */
+  function padOn(t, b, p, semis = 0) {
+    init();
+    const pad = t.banks[b] && t.banks[b][p];
+    return pad ? inst.padHit(pad, ctx.currentTime + .005, semis, ensureTrack(t).in) : { off() {} };
   }
   function noteOn(t, m) {
     init();
@@ -333,7 +341,7 @@ export function createEngine(session, hooks = {}, opts = {}) {
   }
 
   return {
-    init, scheduleAll, ensureTrack, applyMix, applyMastering, analyseMix, eqResponse, play, stop, posSteps, hit, noteOn, previewSample, recordSample, audition, demoInstrument,
+    init, scheduleAll, ensureTrack, applyMix, applyMastering, analyseMix, eqResponse, play, stop, posSteps, hit, padOn, noteOn, previewSample, recordSample, audition, demoInstrument,
     enableInput, setMonitor,
     get ctx() { return ctx; },
     isPlaying: () => playing,
