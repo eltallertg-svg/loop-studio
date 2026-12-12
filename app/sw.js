@@ -1,6 +1,6 @@
 // Caché sin conexión: los archivos propios van primero a la red (siempre la última versión) y caen a la caché sin conexión;
 // la fuente va primero a la caché.
-const CACHE = 'ls-v11';
+const CACHE = 'ls-v12';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'vendor/tone.js',
   'css/tokens.css', 'css/app.css',
