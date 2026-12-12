@@ -1,4 +1,5 @@
 // Vista Canción: línea de tiempo con una fila por pista y un bloque por cada loop colocado en el tiempo.
+import { sliceBars } from '../songaudio.js';
 import { trackName, trackIcon } from '../model.js';
 import { paint, regions, songLength, appendSection, eraseRegion, lane } from '../song.js';
 import { $, $$, cssv, esc, icon, toast, drawMini } from './controls.js';
@@ -90,7 +91,7 @@ export function mountSong(app, view) {
       el.dataset.start = g.start;
       el.innerHTML = `<span class="rg-n">${esc(c.name)}</span><canvas></canvas><span class="grip" title="Arrastra para alargar o acortar"></span>`;
       ln.appendChild(el);
-      requestAnimationFrame(() => drawMini(el.querySelector('canvas'), c, t.type, col));
+      requestAnimationFrame(() => drawMini(el.querySelector('canvas'), c, t.type, col, c.long && c.buf ? sliceBars(c, 0, g.len) : null));
       el.addEventListener('contextmenu', e => { e.preventDefault(); eraseRegion(song, t, g.start); app.renderSong(); });
       el.addEventListener('pointerdown', e => {
         if (e.button !== 0) return;

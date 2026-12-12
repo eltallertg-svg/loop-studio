@@ -5,6 +5,7 @@ import { regions, paint } from './song.js';
 /** Trozo del audio para el compás k de la celda (o null si la canción ya se acabó). */
 export function audioSlice(cell, k, projectBpm) {
   const bpm = cell.bpm || GEN_BPM, bars = cell.bars || 1, barLen = barSec(bpm);
+  if (cell.long && k >= bars) return null; // la canción ya terminó: no vuelve a empezar
   const offset = (cell.off || 0) + (((k % bars) + bars) % bars) * barLen;
   if (offset >= cell.buf.duration) return null;
   return { offset, dur: barLen, rate: projectBpm / bpm };
@@ -27,4 +28,19 @@ export function songCell(name, buf, tempo) {
 /** Pinta la canción en la vista Canción desde el compás 1. */
 export function placeSong(song, track, scene, bars) {
   for (let b = 0; b < bars; b++) paint(song, track, b, scene);
+}
+
+/** Segundos [start, end) de `count` compases desde el compás `from` de la celda, dentro del audio. */
+export function sliceBars(cell, from, count) {
+  const barLen = barSec(cell.bpm || GEN_BPM), d = cell.buf.duration, at = s => Math.min(d, Math.max(0, s));
+  const start = (cell.off || 0) + from * barLen;
+  return { start: at(start), end: at(start + count * barLen) };
+}
+
+/** Al cambiar los compases de una canción, ajusta los bloques que la tenían entera. */
+export function refitBars(song, track, scene, oldBars, newBars) {
+  regions(song, track).filter(r => r.scene === scene && r.len === oldBars).forEach(r => {
+    for (let b = r.start + newBars; b < r.start + oldBars; b++) paint(song, track, b, -1);
+    for (let b = r.start; b < r.start + newBars; b++) paint(song, track, b, scene);
+  });
 }

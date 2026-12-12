@@ -38,3 +38,25 @@ test('placeSong paints', () => {
   placeSong(song, t, 0, 31);
   assert.ok(song.bars >= 31); assert.ok(song.lanes.x.slice(0, 31).every(v => v === 0)); assert.equal(song.lanes.x[31] ?? -1, -1);
 });
+
+import { sliceBars } from '../js/desk/songaudio.js';
+test('sliceBars', () => {
+  const c = { buf: { duration: 30 }, bpm: 120, off: .5 };
+  assert.deepEqual(sliceBars(c, 3, 2), { start: 6.5, end: 10.5 });
+  assert.deepEqual(sliceBars(c, 14, 4), { start: 28.5, end: 30 });
+  assert.deepEqual(sliceBars(c, 20, 1), { start: 30, end: 30 });
+});
+
+import { refitBars } from '../js/desk/songaudio.js';
+test('a long song does not wrap past its end', () => {
+  assert.equal(audioSlice({ buf: { duration: 100 }, bpm: 120, bars: 4, long: true }, 5, 120), null);
+});
+test('refitBars resizes the regions that were the whole song', () => {
+  const t = { id: 'x', cells: [{}] }, song = createSong([t], 16);
+  placeSong(song, t, 0, 6); placeSong(song, t, 0, 2); // 0..5
+  for (let b = 10; b < 12; b++) song.lanes.x[b] = 0;    // un trozo de 2 compases aparte
+  refitBars(song, t, 0, 6, 8);
+  assert.equal(song.lanes.x.slice(0, 12).join(','), '0,0,0,0,0,0,0,0,-1,-1,0,0');
+  refitBars(song, t, 0, 8, 3);
+  assert.equal(song.lanes.x.slice(0, 12).join(','), '0,0,0,-1,-1,-1,-1,-1,-1,-1,0,0');
+});
