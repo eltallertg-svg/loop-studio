@@ -161,3 +161,13 @@ test('old project without pads loads', () => {
   const back = fromProject(doc, audios).session;
   assert.ok(back.tracks.every(x => x.banks === undefined));
 });
+
+import { replaceSound } from '../js/desk/launchpad.js';
+test('recording into a demo pad survives save and reload', () => {
+  const s = createSession(), t = addPadsTrack(s, s.tracks.at(-1)), rec = { duration: 1, tag: 'mic' };
+  seedDemo(t);
+  replaceSound(t.banks[0][0], { buf: rec, name: 'Grabación 1' });
+  const { doc, audios } = toProject(s);
+  const back = fromProject(doc, audios).session.tracks.find(x => x.type === 'pads');
+  assert.equal(back.banks[0][0].buf, rec); assert.equal(back.banks[0][0].gen, undefined); assert.equal(back.banks[0][0].c, t.banks[0][0].c);
+});

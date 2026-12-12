@@ -60,3 +60,10 @@ export function isSilent(data, thr = .01) {
   for (let i = 0; i < data.length; i++) if (Math.abs(data[i]) > thr) return false;
   return true;
 }
+
+/** Pone un sonido nuevo en un pad (deja de ser de ejemplo: así su audio se guarda). Conserva el color. */
+export function replaceSound(pad, o = {}) {
+  const c = pad.c;
+  for (const k of Object.keys(pad)) Reflect.deleteProperty(pad, k);
+  return Object.assign(pad, newPad({ c, ...o }));
+}

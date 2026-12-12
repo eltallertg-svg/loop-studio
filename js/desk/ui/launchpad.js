@@ -1,7 +1,7 @@
 // Vista Launchpad: 16 pads por banco, grabar con el micro, editar, tocar y grabar patrones.
 import { $, $$, cssv, esc, icon, toast, drawMini } from './controls.js';
 import { addPadsTrack, trackName } from '../model.js';
-import { PAD_KEYS, newPad, emptyPattern, toggleHit, addHit, clearPadHits, notesLayout, midiToPad, quantize, isSilent } from '../launchpad.js';
+import { PAD_KEYS, replaceSound, emptyPattern, toggleHit, addHit, clearPadHits, notesLayout, midiToPad, quantize, isSilent } from '../launchpad.js';
 import { seedDemo, demoPattern, fillDemoBuffers } from '../audio/padsounds.js';
 import { autoTrim } from '../sampler.js';
 import { PC_NAMES, keyLong } from '../analysis.js';
@@ -21,6 +21,7 @@ export function setupLaunchpad(app) {
   const lp = app.lp = { bank: 0, sel: 0, mode: 'pads', armPad: false, armSteps: false, rec: null, recPad: -1 };
   const live = new Map();
   const view = () => $('#padView');
+  const touch = () => { app.dirty = true; };
 
   /** La pista Launchpad con la que trabajamos: la elegida, o la primera que haya. */
   const track = () => { const s = session.tracks[app.sel.t]; return s && s.type === 'pads' ? s : session.tracks.find(t => t.type === 'pads'); };
@@ -58,7 +59,7 @@ export function setupLaunchpad(app) {
   function release(i) { const v = live.get(i); if (v) { v.off(); live.delete(i); } }
 
   /** El patrón de la escena elegida (se crea al poner el primer golpe). */
-  function ensureCell(t) { if (!cell(t)) { t.cells[app.sel.s] = emptyPattern(); } return cell(t); }
+  function ensureCell(t) { if (!cell(t)) { t.cells[app.sel.s] = emptyPattern(); } touch(); return cell(t); }
   /** Que suene el patrón que estás editando. */
   function ensurePlaying(t) { if (t.playing !== app.sel.s) { t.playing = app.sel.s; t.queued = null; } }
 
@@ -93,7 +94,7 @@ export function setupLaunchpad(app) {
     if (isSilent(d)) { toast('No se oyó nada: prueba otra vez más cerca del micro'); app.renderPads(); return; }
     let peak = 0; for (let k = 0; k < d.length; k++) peak = Math.max(peak, Math.abs(d[k]));
     const { start, end } = autoTrim(d), p = pads(t)[i];
-    Object.assign(p, newPad({ c: p.c, buf, name: 'Grabación ' + (i + 1), start, end, vol: Math.min(1, .8 / Math.max(peak, .05)) }));
+    replaceSound(p, { buf, name: 'Grabación ' + (i + 1), start, end, vol: Math.min(1, .8 / Math.max(peak, .05)) }); touch();
     app.renderPads(); engine.padOn(t, lp.bank, i); flash(i);
     toast('Listo: el silencio del principio y del final se ha recortado solo');
   }
@@ -119,7 +120,7 @@ export function setupLaunchpad(app) {
         <section class="lp-box lp-ed" id="lpEd"></section>
       </div>
       <section class="lp-box lp-seq">
-        <div class="lp-seqh"><h3>Patrón</h3><div class="lp-scenes" id="lpScenes">${session.scenes.map((n, k) => `<button class="${k === app.sel.s ? 'on' : ''}${t.cells[k] ? ' has' : ''}" data-s="${k}">${esc(n)}</button>`).join('')}</div>
+        <div class="lp-seqh"><h3>Patrón</h3><div class="lp-scenes" id="lpScenes">${session.scenes.map((n, k) => `<button class="${k === app.sel.s ? 'on' : ''}${t.cells[k] ? ' has' : ''}" data-s="${k}">${esc(n || 'Escena libre')}</button>`).join('')}</div>
           <span class="sp"></span>${c ? '<button class="pill" id="lpClear">Borrar patrón</button>' : ''}</div>
         <div class="lp-rows" id="lpRows"></div>
       </section>`;
@@ -129,7 +130,7 @@ export function setupLaunchpad(app) {
     $('#lpMode').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (m === 'notes' && !pads(t)[lp.sel].buf) { toast('Elige primero un pad con sonido'); return; } lp.mode = m; app.renderPads(); };
     $('#lpBanks').onclick = e => { const b = e.target.dataset.b; if (b == null) return; lp.bank = +b; lp.sel = 0; if (lp.mode === 'notes' && !pads(t)[0].buf) lp.mode = 'pads'; app.renderPads(); };
     $('#lpScenes').onclick = e => { const s = e.target.dataset.s; if (s == null) return; app.sel = { t: session.tracks.indexOf(t), s: +s }; if (engine.isPlaying() && t.cells[+s]) ensurePlaying(t); app.renderPads(); };
-    const clr = $('#lpClear'); if (clr) clr.onclick = () => { c.hits = []; renderRows(t); app.redrawClips(t); };
+    const clr = $('#lpClear'); if (clr) clr.onclick = () => { c.hits = []; touch(); renderRows(t); app.redrawClips(t); };
   };
 
   function renderGrid(t) {
@@ -148,10 +149,11 @@ export function setupLaunchpad(app) {
       b.onpointerup = b.onpointerleave = () => release(i);
     });
   }
-  function markSel() { $$('#lpGrid .lp-pad').forEach(el => el.classList.toggle('sel', lp.mode === 'pads' && +el.dataset.i === lp.sel)); }
+  function markSel() { if (app.view !== 'pads') return; $$('#lpGrid .lp-pad').forEach(el => el.classList.toggle('sel', lp.mode === 'pads' && +el.dataset.i === lp.sel)); }
 
   function renderEditor(t) {
     const p = pads(t)[lp.sel], ed = $('#lpEd'), has = !!(p.buf || p.gen);
+    if (!ed || app.view !== 'pads') return;
     ed.style.setProperty('--pc', `var(${p.c})`);
     const ctl = ([k, lab, min, max, st, fmt]) => `<div class="lp-ctl"><label>${lab}<b id="lpv_${k}">${fmt(p[k])}</b></label><input type="range" id="lp_${k}" min="${min}" max="${max}" step="${st}" value="${p[k]}"></div>`;
     ed.innerHTML = `
@@ -172,18 +174,18 @@ export function setupLaunchpad(app) {
           if (k === 'start') v = Math.min(v, p.end - .01); if (k === 'end') v = Math.max(v, p.start + .01);
           p[k] = v; $('#lpv_' + k).textContent = fmt(v); if (k === 'start' || k === 'end') drawWave(p);
         };
-        el.onchange = () => engine.padOn(t, lp.bank, lp.sel);
+        el.onchange = () => { touch(); engine.padOn(t, lp.bank, lp.sel); };
       });
-      $('#lpRev').onclick = e => { const v = e.target.dataset.v; if (v == null) return; p.rev = v === '1'; renderEditor(t); engine.padOn(t, lp.bank, lp.sel); };
-      $('#lpGate').onclick = e => { const v = e.target.dataset.v; if (v == null) return; p.gate = v === '1'; renderEditor(t); };
+      $('#lpRev').onclick = e => { const v = e.target.dataset.v; if (v == null) return; p.rev = v === '1'; touch(); renderEditor(t); engine.padOn(t, lp.bank, lp.sel); };
+      $('#lpGate').onclick = e => { const v = e.target.dataset.v; if (v == null) return; p.gate = v === '1'; touch(); renderEditor(t); };
       $('#lpDel').onclick = () => {
-        Object.assign(p, newPad({ c: p.c }), { gen: undefined }); clearPadHits(t, lp.bank, lp.sel);
+        replaceSound(p); clearPadHits(t, lp.bank, lp.sel); touch();
         app.renderPads(); app.redrawClips(t);
       };
       $('#lpDup').onclick = () => {
         const to = pads(t).findIndex(q => !q.buf && !q.gen);
         if (to < 0) { toast('No quedan pads vacíos en este banco'); return; }
-        const q = pads(t)[to]; Object.assign(q, { ...p, c: q.c, name: p.name + ' (copia)' });
+        const q = pads(t)[to]; Object.assign(q, { ...p, c: q.c, name: p.name + ' (copia)' }); touch();
         lp.sel = to; app.renderPads(); toast('Copiado al pad ' + (to + 1) + ': ahora puedes cambiarle el tono');
       };
     }
