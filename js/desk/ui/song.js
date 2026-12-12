@@ -39,7 +39,7 @@ export function mountSong(app, view) {
         <span class="tl-head" style="left:${HEAD_W + (session.songPos || 0) * BAR_W}px"></span>
         <span class="tl-start" style="left:${HEAD_W + (session.songPos || 0) * BAR_W}px"></span>
       </div></div>
-      <p class="song-hint">Elige qué loop pintar en cada pista y haz clic o arrastra sobre los compases · arrastra el borde derecho de un bloque para alargarlo · clic derecho borra un bloque · clic en la regla elige dónde empieza</p>`;
+      <p class="song-hint">Elige qué loop pintar en cada pista y haz clic o arrastra sobre los compases · arrastra el borde derecho de un bloque para alargarlo · para borrar un bloque, pulsa su × o elígelo y pulsa Suprimir · clic en la regla elige dónde empieza</p>`;
 
     $$('.sec', view).forEach(b => b.onclick = () => {
       const at = appendSection(song, session.tracks, +b.dataset.s, sectionBars);
@@ -86,19 +86,21 @@ export function mountSong(app, view) {
     const ln = r.querySelector('.tl-lane'), song = session.song;
     regions(song, t).forEach(g => {
       const c = t.cells[g.scene], el = document.createElement('div');
-      el.className = 'rg' + (app.sel.t === ti && app.sel.s === g.scene ? ' sel' : '');
+      const picked = app.songBlock && app.songBlock.id === t.id && app.songBlock.start === g.start;
+      el.className = 'rg' + (app.sel.t === ti && app.sel.s === g.scene ? ' sel' : '') + (picked ? ' picked' : '');
       el.style.left = g.start * BAR_W + 'px'; el.style.width = g.len * BAR_W + 'px';
       el.dataset.start = g.start;
-      el.innerHTML = `<span class="rg-n">${esc(c.name)}</span><canvas></canvas><span class="grip" title="Arrastra para alargar o acortar"></span>`;
+      el.innerHTML = `<span class="rg-n">${esc(c.name)}</span><canvas></canvas><span class="grip" title="Arrastra para alargar o acortar"></span><button class="rg-x" title="Borrar este bloque (o tecla Suprimir)" aria-label="Borrar bloque ${esc(c.name)}">×</button>`;
       ln.appendChild(el);
       requestAnimationFrame(() => drawMini(el.querySelector('canvas'), c, t.type, col, c.long && c.buf ? sliceBars(c, 0, g.len) : null));
-      el.addEventListener('contextmenu', e => { e.preventDefault(); eraseRegion(song, t, g.start); app.renderSong(); });
+      el.addEventListener('contextmenu', e => { e.preventDefault(); eraseRegion(song, t, g.start); app.dirty = true; app.renderSong(); });
       el.addEventListener('pointerdown', e => {
         if (e.button !== 0) return;
         e.stopPropagation();
+        if (e.target.classList.contains('rg-x')) { eraseRegion(song, t, g.start); app.songBlock = null; app.dirty = true; app.renderSong(); return; }
         if (e.target.classList.contains('grip')) { resize(e, t, g, ln); return; }
         if (e.altKey) { eraseRegion(song, t, g.start); app.renderSong(); return; }
-        t.brush = g.scene; app.sel = { t: ti, s: g.scene }; c._fit = false; app.render();
+        t.brush = g.scene; app.sel = { t: ti, s: g.scene }; app.songBlock = { id: t.id, start: g.start }; c._fit = false; app.render();
       });
     });
 
@@ -155,4 +157,13 @@ export function mountSong(app, view) {
     h.classList.add('on');
   };
   app.songStopped = () => { const h = $('.tl-head', view); if (h) { h.classList.remove('on'); h.style.left = HEAD_W + (session.songPos || 0) * BAR_W + 'px'; } };
+
+  // Suprimir o ⌫ borra el bloque elegido en la vista Canción.
+  addEventListener('keydown', e => {
+    if (app.view !== 'song' || !app.songBlock || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    const t = session.tracks.find(x => x.id === app.songBlock.id);
+    if (t && eraseRegion(session.song, t, app.songBlock.start)) { e.preventDefault(); app.dirty = true; app.renderSong(); }
+    app.songBlock = null;
+  });
 }
