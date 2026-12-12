@@ -37,7 +37,7 @@ app.engine = createEngine(session, {
     if (app.view === 'loops') app.gridStep(s);
     if (app.view === 'song') app.songStep(s, b);
     if (app.view === 'pads') app.padStep(s);
-    else if (app.view !== 'mix') app.editorStep(s);
+    else if (app.view !== 'mix') app.editorStep(s, b);
   },
   onLaunch() {
     if (app.view === 'loops') app.renderGrid();

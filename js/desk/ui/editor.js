@@ -50,6 +50,7 @@ export function mountEditor(app, main, side) {
     else if (!c && t.input) inputPanel(t);
     else if (!c) emptyPanel(t);
     else if (t.type === 'audio' && tuneTab) app.tunePanel(main, t, c);
+    else if (t.type === 'audio' && c && c.long) app.songPanel(main, t, c, col);
     else if (t.type === 'audio') wave(t, c, col);
     else if (t.type === 'drums') steps(t, c);
     else roll(t, c);
@@ -220,11 +221,12 @@ export function mountEditor(app, main, side) {
   }
 
   /** Paso actual: resalta la columna en el editor y mueve la línea de la onda. */
-  app.editorStep = s => {
+  app.editorStep = (s, b) => {
     $$('.now', main).forEach(e => e.classList.remove('now'));
     const t = session.tracks[app.sel.t];
     if (t.playing !== app.sel.s) return;
     $$(`.stp[data-i="${s}"], .rc[data-i="${s}"]`, main).forEach(e => e.classList.add('now'));
     const ph = $('.wave-big .ph', main); if (ph) ph.style.left = (s / 16 * 100) + '%';
+    if ($('.sg-wave', main)) app.songPanelStep(t, s, b);
   };
 }

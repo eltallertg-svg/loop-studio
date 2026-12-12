@@ -85,7 +85,8 @@ export function bindKnob(svg, { get, set, col, bipolar = false, def = .5, onLabe
 }
 
 /* ---- Miniaturas de loops ---- */
-export function drawMini(cv, item, type, color) {
+/** `range` (segundos {start, end}) dibuja solo ese trozo del audio. */
+export function drawMini(cv, item, type, color, range = null) {
   const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   cv.width = w * dpr; cv.height = h * dpr;
@@ -109,10 +110,13 @@ export function drawMini(cv, item, type, color) {
     const base = lo - Math.floor((span - (hi - lo + 1)) / 2), rh = (h - 8) / span;
     item.notes.forEach(n => { g.beginPath(); g.roundRect(pad + n.s * iw / 16, 4 + (span - 1 - (n.m - base)) * rh, Math.max(iw / 16 * n.l - 1.5, 1), Math.max(rh - 1, 1.5), 1.5); g.fill(); });
   } else if (item.buf) {
-    const d = item.buf.getChannelData(0), n = Math.max(1, Math.floor(iw / 2)), per = Math.max(1, Math.floor(d.length / n)), mid = h / 2;
-    let pk = 0; for (let i = 0; i < d.length; i += 64) pk = Math.max(pk, Math.abs(d[i]));
+    const full = item.buf.getChannelData(0), sr = item.buf.sampleRate;
+    const d = range ? full.subarray(Math.floor(range.start * sr), Math.ceil(range.end * sr)) : full;
+    const n = Math.max(1, Math.floor(iw / 2)), per = Math.max(1, Math.floor(d.length / n)), mid = h / 2;
+    let pk = 0; for (let i = 0; i < full.length; i += 64) pk = Math.max(pk, Math.abs(full[i]));
+    const hop = Math.max(1, Math.floor(per / 64));
     for (let i = 0; i < n; i++) {
-      let m = 0; for (let j = 0; j < per; j += 16) m = Math.max(m, Math.abs(d[i * per + j] || 0));
+      let m = 0; for (let j = 0; j < per; j += hop) m = Math.max(m, Math.abs(d[i * per + j] || 0));
       const a = Math.max(1, m / (pk || 1) * (h / 2 - 4));
       g.fillRect(pad + i * 2, mid - a, 1.2, a * 2);
     }
