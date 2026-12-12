@@ -4,6 +4,7 @@ import { createInstruments } from './instruments.js';
 import { generateLoop, generateSample, barSec, GEN_BPM } from './loops.js';
 import { DRUM_LANES, commitQueued, isAudible } from '../model.js';
 import { hitsAt } from '../launchpad.js';
+import { audioSlice, cellBar } from '../songaudio.js';
 import { STEPS } from '../music.js';
 import { songLength, sceneAt, recordBar } from '../song.js';
 import { newSample } from '../sampler.js';
@@ -192,8 +193,15 @@ export function createEngine(session, hooks = {}, opts = {}) {
       else if (tk.type === 'inst') c.notes.forEach(n => { if (n.s === st) inst.note(tk.inst, t, n.m, stepDur() * n.l * .95, tk.sound, out, tk.sample, session.bpm); });
       else if (tk.type === 'pads') hitsAt(c, st).forEach(h => { const pad = tk.banks[h.b] && tk.banks[h.b][h.p]; if (pad) inst.padHit(pad, t, h.semis || 0, out); });
       else if (tk.type === 'audio' && st === 0 && c.buf) {
-        const src = ctx.createBufferSource(); src.buffer = c.buf; src.playbackRate.value = session.bpm / (c.bpm || GEN_BPM);
-        src.connect(out); src.start(t); src.stop(t + barSec(session.bpm) + .01);
+        // Audios de varios compases y canciones: cada compás toca su trozo.
+        let k = 0;
+        if (session.mode === 'song') k = cellBar(session.song, tk, bar);
+        else { if (tk._kFor !== tk.playing) { tk._kFor = tk.playing; tk._k = 0; } k = tk._k++; }
+        const sl = audioSlice(c, k, session.bpm);
+        if (sl) {
+          const src = ctx.createBufferSource(); src.buffer = c.buf; src.playbackRate.value = sl.rate;
+          src.connect(out); src.start(t, sl.offset, sl.dur); src.stop(t + sl.dur / sl.rate + .01);
+        }
       }
     });
   }
@@ -201,6 +209,7 @@ export function createEngine(session, hooks = {}, opts = {}) {
     init();
     if (playing) return;
     playing = true; step = 0; bar = session.mode === 'song' ? (session.songPos || 0) : 0;
+    session.tracks.forEach(x => { x._kFor = undefined; });
     nextT = startT = ctx.currentTime + .06;
     timer = setInterval(schedule, 25); schedule();
   }
