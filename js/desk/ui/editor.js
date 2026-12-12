@@ -13,6 +13,7 @@ export function mountEditor(app, main, side) {
 
   app.renderEditor = () => {
     const t = session.tracks[app.sel.t], c = t.cells[app.sel.s], col = cssv(t.c);
+    if (t.type === 'pads') { app.padsEditor(main, t, c, col); renderSide(t, col); return; }
     const scene = session.scenes[app.sel.s] || 'Escena libre', isInst = t.type === 'inst', isSmp = t.inst === 'sampler';
     if (!isSmp && app.edTab === 'sample') app.edTab = 'keys';
     const isAud = t.type === 'audio' && c && (c.buf || c.gen), tuneTab = isAud && app.edTab === 'tune';
@@ -183,7 +184,7 @@ export function mountEditor(app, main, side) {
 
   function renderSide(t, col) {
     const K = t.type === 'drums' ? [['tune', 'Tono', true], ['decay', 'Caída'], ['tone', 'Brillo'], ['rev', 'Reverb']]
-      : t.type === 'audio' ? [['rev', 'Reverb']]
+      : t.type === 'audio' || t.type === 'pads' ? [['rev', 'Reverb']]
       : [['cut', 'Brillo'], ['decay', 'Caída'], ['res', 'Carácter'], ['rev', 'Reverb']];
     side.innerHTML = `<h4>SONIDO · ${esc(trackName(t).toUpperCase())}</h4><div class="knobs">${K.map(([k, l]) => `<div class="kb"><svg class="knob" viewBox="0 0 44 44" data-k="${k}" aria-label="${l}"></svg><span>${l}</span><em></em></div>`).join('')}</div>`;
     $$('svg.knob', side).forEach(svg => {
@@ -193,7 +194,7 @@ export function mountEditor(app, main, side) {
         onLabel: v => { em.textContent = k === 'tune' ? (Math.abs(v - .5) < .01 ? '0 st' : `${v > .5 ? '+' : '−'}${Math.round(Math.abs(v - .5) * 24)} st`) : Math.round(v * 100) + '%'; },
       });
     });
-    if (t.type !== 'audio') {
+    if (t.type !== 'audio' && t.type !== 'pads') {
       const list = INSTRUMENTS.filter(I => (t.type === 'drums') === !!I.kit);
       side.insertAdjacentHTML('beforeend', `<h4>${t.type === 'drums' ? 'KIT' : 'INSTRUMENTO'}</h4><div class="chips">${list.map(I =>
         `<button class="chip2${I.id === t.inst ? ' on' : ''}" data-i="${I.id}" title="${I.name}">${I.name.replace('Guitarra ', 'Guit. ').replace('Piano eléctrico', 'P. eléctrico')}</button>`).join('')}</div>`);

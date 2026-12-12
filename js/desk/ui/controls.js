@@ -92,6 +92,11 @@ export function drawMini(cv, item, type, color) {
   const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
   g.fillStyle = color;
   const pad = w < 60 ? 3 : 8, iw = w - pad * 2;
+  if (type === 'pads') {
+    const r = Math.max(1.2, Math.min(iw / 40, h / 40));
+    (item.hits || []).forEach(x => { g.globalAlpha = .9; g.beginPath(); g.arc(pad + (x.s + .5) * iw / 16, 3 + (x.p + .5) * (h - 6) / 16, r, 0, 7); g.fill(); });
+    g.globalAlpha = 1; return;
+  }
   if (type === 'drums') {
     const top = h < 30 ? 3 : 4, lh = (h - top * 2) / 4, gap = h < 30 ? 1 : 3, sp = iw < 40 ? 0 : 2;
     DRUM_LANES.forEach(([k], li) => item.lanes[k].forEach((v, i) => {

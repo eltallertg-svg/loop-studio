@@ -1,4 +1,5 @@
 // Menú Proyecto: nombre, guardar (y autoguardado), abrir, nuevo y exportar a WAV.
+import { fillDemoBuffers } from '../audio/padsounds.js';
 import { LIBRARY } from '../model.js';
 import { toProject, fromProject, emptyProjectSession } from '../project.js';
 import { saveProject, listProjects, loadProject, deleteProject } from '../storage.js';
@@ -44,6 +45,7 @@ export function mountProject(app) {
     const keep = LIBRARY.audio.filter(a => a.gen);
     LIBRARY.audio.splice(0, LIBRARY.audio.length, ...keep, ...myA);
     await Promise.all(session.tracks.flatMap(t => t.cells.filter(c => c && c.gen && !c.buf).map(async c => { c.buf = await engine.generateLoop(c.gen); })));
+    await Promise.all(session.tracks.filter(t => t.banks).map(fillDemoBuffers));
     session.tracks.forEach(t => engine.ensureTrack(t));
     engine.applyMix();
     app.sel = { t: 0, s: Math.max(0, session.tracks[0].cells.findIndex(Boolean)) };
