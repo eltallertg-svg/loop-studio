@@ -24,7 +24,9 @@ export function setupSongImport(app) {
     toast('Analizando «' + name + '»: tempo y tonalidad…');
     await new Promise(r => setTimeout(r, 30)); // que se vea el aviso antes del cálculo
     const sr = buf.sampleRate;
-    const tempo = detectTempo(monoPart(buf, 0, Math.min(buf.length, sr * 90)), sr);
+    // Partes de una misma canción (por ejemplo, las que descarga Suno): misma duración → mismo tempo e inicio.
+    const twin = session.tracks.flatMap(t => t.cells).find(c => c && c.long && c.buf && Math.abs(c.buf.duration - buf.duration) < .05);
+    const tempo = twin ? { bpm: twin.bpm, off: twin.off || 0, confidence: 1 } : detectTempo(monoPart(buf, 0, Math.min(buf.length, sr * 90)), sr);
     const mid = Math.floor(buf.length / 2), half = Math.min(buf.length / 2, sr * 30);
     const key = detectKey(chroma(monoPart(buf, Math.floor(mid - half), Math.floor(mid + half)), sr));
     if (engine.isPlaying()) app.stop();
@@ -37,7 +39,7 @@ export function setupSongImport(app) {
     app.sel = { t: session.tracks.indexOf(t), s: 0 }; app.dirty = true;
     app.renderKey && app.renderKey();
     app.setView('song');
-    toast(`«${name}»: ${cell.bars} compases · ${session.bpm} BPM${tempo.confidence < .3 ? ' (tempo aproximado)' : ''}${key ? ' · ' + keyLong(session.key) : ''}`);
+    toast(`«${name}»: ${cell.bars} compases · ${session.bpm} BPM${twin ? ` · encaja con «${twin.name}»` : ''}${tempo.confidence < .3 ? ' (tempo aproximado)' : ''}${key ? ' · ' + keyLong(session.key) : ''}`);
     return t;
   };
 
