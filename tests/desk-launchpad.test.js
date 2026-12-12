@@ -52,3 +52,13 @@ test('addPadsTrack inserts after', () => {
   assert.equal(t.banks.length, 4);
   assert.deepEqual(emptyLoop('pads').hits, []);
 });
+
+import { DEMO_PADS, seedDemo, demoPattern } from '../js/desk/audio/padsounds.js';
+test('seedDemo names', () => {
+  const t = { banks: newBanks() };
+  seedDemo(t);
+  assert.deepEqual(t.banks[0].slice(0, 8).map(p => p.name), ['Bombo', 'Caja', 'Charles', 'Palmada', 'Bajo', 'Pluck', 'Campana', 'Voz «aa»']);
+  assert.equal(t.banks[0][0].gen, 'kick'); assert.equal(t.banks[0][8].gen, undefined);
+  assert.equal(DEMO_PADS.length, 8);
+  assert.equal(demoPattern().hits.length, 20);
+});
