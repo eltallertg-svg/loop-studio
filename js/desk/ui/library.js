@@ -1,5 +1,6 @@
 // Biblioteca lateral: pestañas Instrumentos y Loops, arrastrar a la rejilla, escuchar e importar audio.
 import { loopBars } from '../songaudio.js';
+import { SONG_MIN_SECS } from './songimport.js';
 import { INSTRUMENTS, LIBRARY, CAT_ICON, CAT_COLOR, findInstrument, addTrack } from '../model.js';
 import { defaultOctave } from '../music.js';
 import { barSec } from '../audio/loops.js';
@@ -74,11 +75,12 @@ export function mountLibrary(app, root) {
 
   function dropZone() {
     const d = document.createElement('label'); d.className = 'drop';
-    d.innerHTML = '<b>Mis audios</b>Suelta aquí archivos WAV o MP3, o haz clic para elegirlos<input type="file" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff" multiple hidden>';
+    d.innerHTML = '<b>Mis audios</b>Suelta aquí archivos WAV o MP3, o haz clic para elegirlos. Las canciones enteras (más de 30 s) van a su propia pista<input type="file" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff" multiple hidden>';
     const take = async files => {
       for (const f of files) {
         try {
           const buf = await app.engine.decode(await f.arrayBuffer());
+          if (buf.duration > SONG_MIN_SECS) { await app.importSongBuffer(f.name.replace(/\.[^.]+$/, ''), buf); continue; }
           const bars = loopBars(buf.duration, app.session.bpm);
           LIBRARY.audio.push({ name: f.name.replace(/\.[^.]+$/, ''), buf, bars, bpm: 240 * bars / buf.duration });
           toast('Importado: ' + f.name);

@@ -94,6 +94,7 @@ export function mountProject(app) {
       <div class="pp-row"><button class="pill on" id="ppSave">Guardar</button><span class="pp-st">${app.saving ? 'Guardando…' : saved}${app.project.id ? ' · se guarda solo cada 30 s' : ''}</span></div>
       <div class="pp-sep"></div>
       <button class="pp-item" id="ppNew"><b>Proyecto nuevo</b><span>Pistas vacías para empezar de cero</span></button>
+      <label class="pp-item" id="ppSong"><b>Importar canción…</b><span>Un tema entero (por ejemplo, de Suno) en su propia pista, con su tempo y tonalidad</span><input type="file" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff" hidden></label>
       <button class="pp-item" id="ppWav"${app.exporting ? ' disabled' : ''}><b>${app.exporting ? 'Exportando…' : 'Exportar canción (WAV)'}</b><span>La vista Canción entera, con efectos y mastering · 16 bits</span></button>
       <button class="pp-item" id="ppWav24"${app.exporting ? ' disabled' : ''}><b>Exportar en alta calidad</b><span>WAV de 24 bits, para seguir trabajándolo en otro programa</span></button>
       <div class="pp-sep"></div>
@@ -103,6 +104,7 @@ export function mountProject(app) {
     name.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') name.blur(); });
     $('#ppSave', pop).onclick = () => save();
     $('#ppNew', pop).onclick = () => { close(); newProject(); };
+    $('#ppSong input', pop).onchange = e => { const f = e.target.files[0]; close(); if (f) app.importSong(f); };
     $('#ppWav', pop).onclick = () => exportWav(16);
     $('#ppWav24', pop).onclick = () => exportWav(24);
     let list = [];
