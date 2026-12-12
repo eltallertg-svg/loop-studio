@@ -107,6 +107,7 @@ export function setupLive(app) {
   function onMidi([st, d1, d2]) {
     const cmd = st & 0xf0, on = cmd === 0x90 && d2 > 0, off = cmd === 0x80 || (cmd === 0x90 && d2 === 0);
     const sel = session.tracks[app.sel.t];
+    if (app.view === 'pads' || sel.type === 'pads') { app.padsMidi(on, off, d1); return; }
     if (sel.type === 'drums') { if (on && GM_DRUMS[d1]) hitPad(GM_DRUMS[d1]); return; }
     const t = sel.type === 'inst' ? sel : session.tracks.find(x => x.type === 'inst');
     if (!t) return;
@@ -139,6 +140,7 @@ export function setupLive(app) {
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) app.togglePlay(); return; }
     if (e.repeat) return;
     const t = session.tracks[app.sel.t];
+    if ((app.view === 'pads' || t.type === 'pads') && app.padsKey(e, true)) return;
     if (t.type === 'inst') {
       const i = TYPE_KEYS.indexOf(e.code);
       if (i >= 0) { e.preventDefault(); noteOn(t, t.oct + i); return; }
@@ -153,7 +155,9 @@ export function setupLive(app) {
     if (PAD_KEYS[e.code]) hitPad(PAD_KEYS[e.code]);
   });
   addEventListener('keyup', e => {
-    const t = session.tracks[app.sel.t]; if (t.type !== 'inst') return;
+    const t = session.tracks[app.sel.t];
+    if (app.view === 'pads' || t.type === 'pads') { app.padsKey(e, false); return; }
+    if (t.type !== 'inst') return;
     const i = TYPE_KEYS.indexOf(e.code);
     if (i >= 0) held.forEach(h => { if (h.t === t && h.m === t.oct + i) noteOff(h.t, h.m); });
   });

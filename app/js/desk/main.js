@@ -10,6 +10,7 @@ import { mountMixer } from './ui/mixer.js';
 import { mountProject } from './ui/project.js';
 import { setupSampler } from './ui/sampler.js';
 import { setupTools } from './ui/tools.js';
+import { setupLaunchpad } from './ui/launchpad.js';
 import { demoSong, songLength } from './song.js';
 import { $, $$, toast } from './ui/controls.js';
 
@@ -22,8 +23,9 @@ session.mastering = { on: false, style: 'equilibrado', strength: .8, analysis: n
 const app = {
   session, sel: { t: 3, s: 2 }, edTab: 'keys', libTab: 'inst', recording: false, drag: null, view: 'loops',
   render() {
-    if (app.view === 'song') app.renderSong(); else if (app.view === 'mix') app.renderMixer(); else app.renderGrid();
-    if (app.view !== 'mix') app.renderEditor();
+    if (app.view === 'pads') app.renderPads();
+    else if (app.view === 'song') app.renderSong(); else if (app.view === 'mix') app.renderMixer(); else app.renderGrid();
+    if (app.view !== 'mix' && app.view !== 'pads') app.renderEditor();
     $('#playBtn').classList.toggle('on', app.engine.isPlaying());
   },
 };
@@ -33,10 +35,12 @@ app.engine = createEngine(session, {
     $('#pos').textContent = `${b + 1}.${Math.floor(s / 4) + 1}`;
     if (app.view === 'loops') app.gridStep(s);
     if (app.view === 'song') app.songStep(s, b);
-    if (app.view !== 'mix') app.editorStep(s);
+    if (app.view === 'pads') app.padStep(s);
+    else if (app.view !== 'mix') app.editorStep(s);
   },
   onLaunch() {
     if (app.view === 'loops') app.renderGrid();
+    if (app.view === 'pads') return;
     if (app.view !== 'mix' && (session.tracks[app.sel.t].type !== 'inst' || app.edTab !== 'keys')) app.renderEditor();
   },
   onSongEnd() { if (!songLength(session.song)) toast('La canción está vacía: añade secciones o pinta loops'); app.stop(); },
@@ -75,7 +79,7 @@ app.togglePlay = () => {
     app.play(); return;
   }
   const anything = session.tracks.some(t => t.queued !== null && t.queued >= 0);
-  if (anything) app.play(); else app.launchScene(2);
+  if (anything) app.play(); else app.launchScene(app.view === 'pads' ? app.sel.s : 2);
 };
 
 const root = document.getElementById('desk');
@@ -83,6 +87,7 @@ mountLibrary(app, root);
 mountGrid(app, $('#grid'));
 setupSampler(app);
 setupTools(app);
+setupLaunchpad(app);
 mountEditor(app, $('#edMain'), $('#edSide'));
 setupLive(app);
 mountSong(app, $('#songView'));
@@ -94,12 +99,14 @@ addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.shiftKey &&
 /* ---- Vistas: Loops, Canción y Mezcla ---- */
 app.setView = v => {
   const mode = v === 'mix' ? session.mode : v === 'song' ? 'song' : 'loops';
+  if (v === 'pads') app.enterPads();
   if (mode !== session.mode && app.engine.isPlaying()) app.stop();
   session.mode = mode; app.view = v;
   $('.grid-wrap').hidden = v !== 'loops';
   $('#songView').hidden = v !== 'song';
   $('#mixView').hidden = v !== 'mix';
-  $('.editor').hidden = v === 'mix';
+  $('#padView').hidden = v !== 'pads';
+  $('.editor').hidden = v === 'mix' || v === 'pads';
   $$('#viewSeg button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); });
   if (!app.engine.isPlaying()) $('#pos').textContent = mode === 'song' ? `${(session.songPos || 0) + 1}.1` : '1.1';
   app.render();

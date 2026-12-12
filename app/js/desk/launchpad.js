@@ -54,3 +54,9 @@ export function padVoice(pad, semis = 0) {
     cutoff: 180 * 2 ** (pad.bright * 6.8),
   };
 }
+
+/** ¿La grabación es (casi) silencio? */
+export function isSilent(data, thr = .01) {
+  for (let i = 0; i < data.length; i++) if (Math.abs(data[i]) > thr) return false;
+  return true;
+}

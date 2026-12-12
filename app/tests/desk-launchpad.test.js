@@ -73,3 +73,9 @@ test('padVoice pitch', () => {
 });
 test('padVoice reverse offset', () => { near(padVoice(newPad({ buf: { duration: 1 }, start: .2, end: .8, rev: true })).offset, .2); });
 test('padVoice trim length', () => { near(padVoice(newPad({ buf: { duration: 1 }, start: .25, end: .75 })).length, .5); });
+
+import { isSilent } from '../js/desk/launchpad.js';
+test('isSilent', () => {
+  assert.equal(isSilent(new Float32Array(1000)), true);
+  assert.equal(isSilent(Float32Array.from({ length: 1000 }, (_, i) => .5 * Math.sin(i / 5))), false);
+});
