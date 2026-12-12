@@ -139,3 +139,25 @@ test('los datos internos de una casilla (_algo) no se guardan ni se copian', asy
   const json = JSON.parse(JSON.stringify(toProject(s).doc)).tracks.at(-1).cells[3];
   assert.deepEqual(Object.keys(json).filter(x => x.startsWith('_')), []);
 });
+
+import { addPadsTrack } from '../js/desk/model.js';
+import { seedDemo, demoPattern } from '../js/desk/audio/padsounds.js';
+test('pads track round-trips', () => {
+  const s = createSession(), t = addPadsTrack(s, s.tracks.at(-1)), rec = { duration: 1, tag: 'mic' };
+  seedDemo(t); t.banks[0][0].buf = { duration: .5, tag: 'demo' };
+  Object.assign(t.banks[2][7], { buf: rec, name: 'Grabación 8', pitch: 3, _tmp: 1 });
+  t.cells[1] = demoPattern();
+  const { doc, audios } = toProject(s);
+  assert.equal(audios.size, 1);
+  const dt = doc.tracks.find(x => x.type === 'pads');
+  assert.equal(dt.banks[0][0].audio, undefined); assert.equal(dt.banks[2][7]._tmp, undefined);
+  const back = fromProject(doc, audios).session.tracks.find(x => x.type === 'pads');
+  assert.equal(back.banks[2][7].buf, rec); assert.equal(back.banks[2][7].pitch, 3);
+  assert.equal(back.banks[0][0].gen, 'kick'); assert.equal(back.banks[0][0].buf, undefined);
+  assert.deepEqual(back.cells[1].hits, t.cells[1].hits);
+});
+test('old project without pads loads', () => {
+  const s = createSession(), { doc, audios } = toProject(s);
+  const back = fromProject(doc, audios).session;
+  assert.ok(back.tracks.every(x => x.banks === undefined));
+});

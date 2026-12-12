@@ -6,6 +6,9 @@ const TRACK_KEYS = ['id', 'type', 'inst', 'name', 'c', 'vol', 'pan', 'mute', 'so
 const withAudio = (o, ref) => { if (!o) return o; const { buf, ...rest } = o, c = clone(rest); if (buf) c.audio = ref(buf); return c; };
 const withBuf = (o, audios) => { if (!o) return o; const { audio, ...rest } = o; return audio && audios.get(audio) ? { ...rest, buf: audios.get(audio) } : rest; };
 const clone = o => JSON.parse(JSON.stringify(o));
+const noTmp = o => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_')));
+/** Un pad del Launchpad: los sonidos de ejemplo (gen) se regeneran al abrir, no se guarda su audio. */
+const padDoc = (p, ref) => { const q = noTmp(p); if (q.gen) delete q.buf; return withAudio(q, ref); };
 
 /** Convierte la sesión en {doc, audios}: doc es JSON puro; audios es un Map id → AudioBuffer. */
 export function toProject(session, myAudio = []) {
@@ -33,6 +36,7 @@ export function toProject(session, myAudio = []) {
       TRACK_KEYS.forEach(k => { if (t[k] !== undefined) o[k] = clone(t[k]); });
       o.cells = t.cells.map(cell);
       if (t.sample) o.sample = withAudio(t.sample, ref);
+      if (t.banks) o.banks = t.banks.map(bank => bank.map(p => padDoc(p, ref)));
       if (t.pads) o.pads = Object.fromEntries(Object.entries(t.pads).filter(([, p]) => p && p.buf).map(([k, p]) => [k, withAudio(p, ref)]));
       return o;
     }),
@@ -53,6 +57,7 @@ export function fromProject(doc, audios) {
   const tracks = doc.tracks.map(t => {
     const o = { ...clone(t), cells: t.cells.map(cell) };
     if (t.sample) o.sample = withBuf(t.sample, audios);
+    if (t.banks) o.banks = t.banks.map(bank => bank.map(p => withBuf(p, audios)));
     if (t.pads) o.pads = Object.fromEntries(Object.entries(t.pads).map(([k, p]) => [k, withBuf(p, audios)]).filter(([, p]) => p.buf));
     return makeTrack(o);
   });

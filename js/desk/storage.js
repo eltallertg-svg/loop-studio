@@ -24,7 +24,7 @@ function stableIds(doc, audios) {
   const map = new Map(), byId = new Map();
   audios.forEach((buf, k) => { buf._sid ??= uid(); map.set(k, buf._sid); byId.set(buf._sid, buf); });
   const fix = o => { if (o && o.audio) o.audio = map.get(o.audio); if (o && o.origAudio) o.origAudio = map.get(o.origAudio); };
-  doc.tracks.forEach(t => { t.cells.forEach(fix); fix(t.sample); Object.values(t.pads || {}).forEach(fix); });
+  doc.tracks.forEach(t => { t.cells.forEach(fix); fix(t.sample); Object.values(t.pads || {}).forEach(fix); (t.banks || []).flat().forEach(fix); });
   doc.myAudio.forEach(a => { a.audio = map.get(a.audio); });
   return byId;
 }
