@@ -1,5 +1,6 @@
 // Modelo de la versión de escritorio: pistas × escenas, cada casilla guarda un loop de 1 compás.
 // Funciones puras sobre objetos simples; el audio y la interfaz leen de aquí.
+import { newBanks, emptyPattern } from './launchpad.js';
 import { STEPS, rowsToNotes, defaultOctave, stepAt, lengthBetween } from './music.js';
 import { defaultFx } from './fx.js';
 
@@ -63,6 +64,7 @@ export function cloneLoop(item) {
   return c;
 }
 export function emptyLoop(type) {
+  if (type === 'pads') return emptyPattern();
   if (type === 'drums') return { name: 'Nuevo ritmo', lanes: Object.fromEntries(DRUM_LANES.map(([k]) => [k, Array(STEPS).fill(0)])) };
   return { name: 'Nueva línea', notes: [] };
 }
@@ -187,6 +189,13 @@ export function commitQueued(session) {
 export const isAudible = (session, t) => !t.mute && (!session.tracks.some(x => x.solo) || t.solo);
 
 /** Pista de audio nueva justo después de `after` (para las pistas separadas). */
+/** Pista Launchpad nueva (64 pads vacíos), justo después de `after`. */
+export function addPadsTrack(session, after) {
+  const t = makeTrack({ type: 'pads', name: 'Launchpad', banks: newBanks(), c: '--perc', vol: .75, sound: { rev: .1 } });
+  t.cells = Array(session.scenes.length).fill(null);
+  session.tracks.splice(session.tracks.indexOf(after) + 1, 0, t);
+  return t;
+}
 export function addAudioTrack(session, name, after, o = {}) {
   const c = NEW_COLORS[session.tracks.length % NEW_COLORS.length];
   const t = makeTrack({ type: 'audio', name, c, vol: .7, sound: { rev: 0 }, ...o });
