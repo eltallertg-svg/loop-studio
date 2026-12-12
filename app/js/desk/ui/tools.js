@@ -1,6 +1,8 @@
 // Herramientas de análisis: tonalidad del proyecto, acordes, separar pistas y corrección de afinación.
 import { PC_NAMES, chroma, notesChroma, detectKey, keyName, keyLong, scalePcs, notesChords, audioChords } from '../analysis.js';
-import { separate } from '../separate.js';
+import { separate, separateLong } from '../separate.js';
+import { SONG_MIN_SECS } from './songimport.js';
+import { lane } from '../song.js';
 import { pitchTrack, correctionCurve, correctPitch, toMidi, HOP } from '../pitchfix.js';
 import { addAudioTrack } from '../model.js';
 import { noteName } from '../music.js';
@@ -97,13 +99,16 @@ export function setupTools(app) {
       const buf = c.buf || await engine.generateLoop(c.gen);
       toast('Separando pistas…');
       let last = 0;
-      const stems = await separate(channelsOf(buf), buf.sampleRate, p => { const pc = Math.round(p * 100); if (pc - last >= 20) { last = pc; toast(`Separando pistas… ${pc}%`); } });
+      const long = c.long || buf.duration > SONG_MIN_SECS, step = long ? 10 : 20;
+      const stems = await (long ? separateLong : separate)(channelsOf(buf), buf.sampleRate, p => { const pc = Math.round(p * 100); if (pc - last >= step) { last = pc; toast(`Separando pistas… ${pc}%`); } });
       let after = t, n = 0;
       for (const st of stems) {
         let e = 0; const d = st.channels[0]; for (let i = 0; i < d.length; i += 8) e += d[i] * d[i];
         if (Math.sqrt(e / (d.length / 8)) < 2e-3) continue; // casi vacía: no se crea
         const nt = addAudioTrack(session, `${st.name} · ${c.name}`, after, { c: STEM_COLOR[st.key], pan: t.pan });
         nt.cells[si] = { name: st.name, buf: toBuffer(st.channels, buf.sampleRate), bpm: c.bpm || GEN_BPM };
+        ['bars', 'off', 'long'].forEach(k => { if (c[k] !== undefined) nt.cells[si][k] = c[k]; });
+        session.song.lanes[nt.id] = lane(session.song, t).slice(); // suena donde suena la original
         if (t.playing === si) nt.playing = si;
         engine.ensureTrack(nt); after = nt; n++;
       }
