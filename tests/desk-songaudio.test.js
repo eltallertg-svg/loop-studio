@@ -60,3 +60,17 @@ test('refitBars resizes the regions that were the whole song', () => {
   refitBars(song, t, 0, 8, 3);
   assert.equal(song.lanes.x.slice(0, 12).join(','), '0,0,0,-1,-1,-1,-1,-1,-1,-1,0,0');
 });
+
+import { loopBar, twinsOf } from '../js/desk/songaudio.js';
+test('loopBar restarts when the same cell is relaunched after stopping', () => {
+  const tk = { playing: 2 };
+  assert.deepEqual([loopBar(tk), loopBar(tk), loopBar(tk)], [0, 1, 2]);
+  tk.playing = -1; assert.equal(loopBar(tk), -1);
+  tk.playing = 2; assert.equal(loopBar(tk), 0);
+  tk.playing = 3; assert.equal(loopBar(tk), 0);
+});
+test('twinsOf finds the parts of the same song', () => {
+  const a = { long: true, buf: { duration: 40 } }, b = { long: true, buf: { duration: 40.02 } }, c = { long: true, buf: { duration: 60 } }, d = { buf: { duration: 40 } };
+  const s = { tracks: [{ cells: [a, null] }, { cells: [b] }, { cells: [c, d] }] };
+  assert.deepEqual(twinsOf(s, a), [a, b]);
+});

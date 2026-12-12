@@ -30,3 +30,9 @@ test('silence', () => {
   const r = detectTempo(new Float32Array(SR * 10), SR);
   assert.ok(r.confidence < .3); assert.ok(r.bpm >= 60 && r.bpm <= 180);
 });
+test('noise and a steady drone give low confidence', () => {
+  let x = 9; const rnd = () => { x = (x * 16807) % 2147483647; return x / 1073741823.5 - 1; };
+  const noise = Float32Array.from({ length: SR * 15 }, () => rnd() * .3);
+  const drone = Float32Array.from({ length: SR * 15 }, (_, i) => .3 * Math.sin(2 * Math.PI * 220 * i / SR));
+  for (const [n, d] of [['noise', noise], ['drone', drone]]) { const r = detectTempo(d, SR); assert.ok(r.confidence < .3, `${n} ${r.confidence}`); assert.ok(r.bpm >= 60 && r.bpm <= 180); }
+});

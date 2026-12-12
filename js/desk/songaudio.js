@@ -44,3 +44,13 @@ export function refitBars(song, track, scene, oldBars, newBars) {
     for (let b = r.start; b < r.start + newBars; b++) paint(song, track, b, scene);
   });
 }
+
+/** Compás del loop que toca ahora en la vista Loops (vuelve a 0 al relanzarlo, también tras pararlo). */
+export function loopBar(tk) {
+  if (tk.playing < 0) { tk._kFor = undefined; return -1; }
+  if (tk._kFor !== tk.playing) { tk._kFor = tk.playing; tk._k = 0; }
+  return tk._k++;
+}
+/** Canciones con la misma duración (partes de un mismo tema): se corrigen juntas. */
+export const twinsOf = (session, cell) => session.tracks.flatMap(t => t.cells)
+  .filter(c => c && c.long && c.buf && Math.abs(c.buf.duration - cell.buf.duration) < .05);

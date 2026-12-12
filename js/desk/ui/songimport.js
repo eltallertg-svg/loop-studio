@@ -1,7 +1,7 @@
 // Importar una canción entera (por ejemplo, de Suno): tempo, tonalidad, pista propia y vista Canción.
 import { $, $$, esc, toast, drawMini } from './controls.js';
 import { addAudioTrack, addPadsTrack, LIBRARY } from '../model.js';
-import { songCell, placeSong, sliceBars, refitBars, cellBar } from '../songaudio.js';
+import { songCell, placeSong, sliceBars, refitBars, cellBar, twinsOf } from '../songaudio.js';
 import { barSec } from '../audio/loops.js';
 import { replaceSound } from '../launchpad.js';
 import { detectTempo } from '../tempo.js';
@@ -25,7 +25,7 @@ export function setupSongImport(app) {
     await new Promise(r => setTimeout(r, 30)); // que se vea el aviso antes del cálculo
     const sr = buf.sampleRate;
     // Partes de una misma canción (por ejemplo, las que descarga Suno): misma duración → mismo tempo e inicio.
-    const twin = session.tracks.flatMap(t => t.cells).find(c => c && c.long && c.buf && Math.abs(c.buf.duration - buf.duration) < .05);
+    const twin = twinsOf(session, { buf })[0];
     const tempo = twin ? { bpm: twin.bpm, off: twin.off || 0, confidence: 1 } : detectTempo(monoPart(buf, 0, Math.min(buf.length, sr * 90)), sr);
     const mid = Math.floor(buf.length / 2), half = Math.min(buf.length / 2, sr * 30);
     const key = detectKey(chroma(monoPart(buf, Math.floor(mid - half), Math.floor(mid + half)), sr));
@@ -65,12 +65,20 @@ export function setupSongImport(app) {
   }
   /** Compases que caben en el audio con el tempo e inicio de la celda. */
   const barsOf = c => Math.max(1, Math.ceil((c.buf.duration - (c.off || 0)) / barSec(c.bpm) - 1e-6));
+  /** Cambia tempo o inicio de la canción y de todas sus partes separadas, para que sigan juntas. */
   function retime(t, c, change) {
-    const old = c.bars;
+    const bpm0 = c.bpm, off0 = c.off || 0;
     change();
-    c.bars = barsOf(c);
-    if (c.bars !== old) refitBars(session.song, t, app.sel.s, old, c.bars);
-    c._chords = null; pick = null; app.dirty = true;
+    const bpm = c.bpm, off = c.off || 0;
+    session.tracks.forEach(tk => tk.cells.forEach((x, si) => {
+      if (!x || !twinsOf(session, c).includes(x)) return;
+      const old = x.bars;
+      if (x !== c && x.bpm === bpm0 && (x.off || 0) === off0) { x.bpm = bpm; x.off = off; }
+      if (x.bpm !== bpm || (x.off || 0) !== off) return; // otra versión con su propio tempo
+      x.bars = barsOf(x); x._chords = null;
+      if (x.bars !== old) refitBars(session.song, tk, si, old, x.bars);
+    }));
+    pick = null; app.dirty = true;
     app.renderEditor();
     if (app.view === 'song') app.renderSong();
   }

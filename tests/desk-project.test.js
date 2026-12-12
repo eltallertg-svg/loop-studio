@@ -186,3 +186,16 @@ test('una canción importada y un loop de varios compases se guardan enteros', (
   assert.deepEqual(session.song.lanes[n.id].slice(0, 3), [0, 0, -1]);
   assert.equal(myAudio[0].bars, 3);
 });
+
+test('multi-bar loops saved before «bars» existed get their bars back', () => {
+  const s = demo(), t = makeTrack({ type: 'audio', name: 'Viejo', c: '--blue' });
+  const buf = { ...fakeBuf(.3), duration: 8 };
+  t.cells[0] = { name: 'Viejo', buf, bpm: 120 }; // 8 s a 120 BPM = 4 compases
+  t.cells[1] = { name: 'Uno', buf: { ...fakeBuf(.3), duration: 240 / 112 }, bpm: 112 };
+  s.tracks.push(t);
+  const { doc, audios } = toProject(s, [{ name: 'Mío', bpm: 60, buf: { ...fakeBuf(.2), duration: 16 } }]);
+  audios.forEach((v, k) => audios.set(k, { ...v, duration: v === undefined ? 0 : v.duration }));
+  const { session, myAudio } = fromProject(JSON.parse(JSON.stringify(doc)), audios);
+  const n = session.tracks.at(-1);
+  assert.equal(n.cells[0].bars, 4); assert.equal(n.cells[1].bars ?? 1, 1); assert.equal(myAudio[0].bars, 4);
+});

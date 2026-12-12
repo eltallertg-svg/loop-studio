@@ -4,7 +4,7 @@ import { createInstruments } from './instruments.js';
 import { generateLoop, generateSample, barSec, GEN_BPM } from './loops.js';
 import { DRUM_LANES, commitQueued, isAudible } from '../model.js';
 import { hitsAt } from '../launchpad.js';
-import { audioSlice, cellBar } from '../songaudio.js';
+import { audioSlice, cellBar, loopBar } from '../songaudio.js';
 import { STEPS } from '../music.js';
 import { songLength, sceneAt, recordBar } from '../song.js';
 import { newSample } from '../sampler.js';
@@ -186,6 +186,7 @@ export function createEngine(session, hooks = {}, opts = {}) {
       if (!opts.ctx && session.tracks.map(x => x.playing).join() !== before) setTimeout(() => hooks.onLaunch && hooks.onLaunch(), Math.max(0, (t - ctx.currentTime) * 1000));
     }
     session.tracks.forEach(tk => {
+      const lk = st === 0 && session.mode !== 'song' ? loopBar(tk) : 0;
       if (tk.playing < 0) return;
       const c = tk.cells[tk.playing]; if (!c) return;
       const out = ensureTrack(tk).in;
@@ -196,7 +197,7 @@ export function createEngine(session, hooks = {}, opts = {}) {
         // Audios de varios compases y canciones: cada compás toca su trozo.
         let k = 0;
         if (session.mode === 'song') k = cellBar(session.song, tk, bar);
-        else { if (tk._kFor !== tk.playing) { tk._kFor = tk.playing; tk._k = 0; } k = tk._k++; }
+        else k = lk;
         const sl = audioSlice(c, k, session.bpm);
         if (sl) {
           const src = ctx.createBufferSource(); src.buffer = c.buf; src.playbackRate.value = sl.rate;
