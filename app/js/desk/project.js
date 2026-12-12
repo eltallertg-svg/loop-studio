@@ -4,6 +4,11 @@ import { createSong } from './song.js';
 
 const TRACK_KEYS = ['id', 'type', 'inst', 'name', 'c', 'vol', 'pan', 'mute', 'solo', 'sound', 'fx', 'input', 'low', 'oct', 'takes', 'brush'];
 const withAudio = (o, ref) => { if (!o) return o; const { buf, ...rest } = o, c = clone(rest); if (buf) c.audio = ref(buf); return c; };
+/** Loops de varios compases guardados antes de que existiera `bars`: se calculan con su tempo. */
+const oldBars = o => {
+  if (o && o.buf && o.bpm && !o.bars && o.buf.duration) { const b = Math.round(o.buf.duration * o.bpm / 240); if (b > 1) o.bars = Math.min(8, b); }
+  return o;
+};
 const withBuf = (o, audios) => { if (!o) return o; const { audio, ...rest } = o; return audio && audios.get(audio) ? { ...rest, buf: audios.get(audio) } : rest; };
 const clone = o => JSON.parse(JSON.stringify(o));
 const noTmp = o => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_')));
@@ -52,7 +57,7 @@ export function fromProject(doc, audios) {
     const { audio, origAudio, ...rest } = c, o = { ...rest };
     if (audio) o.buf = audios.get(audio);
     if (origAudio && audios.get(origAudio)) o.orig = audios.get(origAudio);
-    return o;
+    return oldBars(o);
   };
   const tracks = doc.tracks.map(t => {
     const o = { ...clone(t), cells: t.cells.map(cell) };
@@ -67,7 +72,7 @@ export function fromProject(doc, audios) {
     mastering: { ...doc.mastering, busy: false },
     song: doc.song,
   };
-  const myAudio = (doc.myAudio || []).map(a => ({ name: a.name, bpm: a.bpm, ...(a.bars ? { bars: a.bars } : {}), buf: audios.get(a.audio) })).filter(a => a.buf);
+  const myAudio = (doc.myAudio || []).map(a => ({ name: a.name, bpm: a.bpm, ...(a.bars ? { bars: a.bars } : {}), buf: audios.get(a.audio) })).filter(a => a.buf).map(oldBars);
   return { session, myAudio };
 }
 

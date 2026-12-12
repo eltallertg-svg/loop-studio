@@ -49,6 +49,9 @@ const at = (env, p) => { const i = Math.round(p); return i >= 0 && i < env.lengt
 /** Tempo (60–180 BPM), segundos hasta el primer tiempo de compás y confianza (0–1). */
 export function detectTempo(data, sr) {
   const { x, sr: s2 } = decimate(data, sr), env = spectralFlux(x), fr = s2 / HOP;
+  // sin la media: un ruido o un sonido continuo no se parecen a sí mismos «a tempo»
+  let mean = 0; for (const v of env) mean += v; mean /= env.length || 1;
+  for (let i = 0; i < env.length; i++) env[i] -= mean;
   const lo = Math.floor(fr * 60 / 180), hi = Math.ceil(fr * 60 / 60);
   const ac = new Float64Array(hi + 2);
   for (let L = 0; L <= hi + 1; L++) { let s = 0; for (let i = 0; i + L < env.length; i++) s += env[i] * env[i + L]; ac[L] = s / Math.max(1, env.length - L); }
@@ -62,7 +65,8 @@ export function detectTempo(data, sr) {
   const y0 = ac[bestL - 1], y1 = ac[bestL], y2 = ac[bestL + 1], den = y0 - 2 * y1 + y2;
   const Lf = bestL + (den ? Math.max(-.5, Math.min(.5, .5 * (y0 - y2) / den)) : 0);
   const bpm = Math.min(180, Math.max(60, 60 * fr / Lf));
-  const confidence = Math.max(0, Math.min(1, ac[bestL] / ac[0]));
+  // casi sin ataques (un sonido continuo): poca confianza aunque se repita
+  const confidence = Math.max(0, Math.min(1, ac[bestL] / ac[0])) * Math.min(1, ac[0] / .05);
   // fase del pulso y primer tiempo de compás sobre la envolvente fina
   const { all, low } = fineEnvs(x, s2), P = 60 / bpm * s2 / FINE;
   let phase = 0, ps = -1;
