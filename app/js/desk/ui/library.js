@@ -1,4 +1,5 @@
 // Biblioteca lateral: pestañas Instrumentos y Loops, arrastrar a la rejilla, escuchar e importar audio.
+import { loopBars } from '../songaudio.js';
 import { INSTRUMENTS, LIBRARY, CAT_ICON, CAT_COLOR, findInstrument, addTrack } from '../model.js';
 import { defaultOctave } from '../music.js';
 import { barSec } from '../audio/loops.js';
@@ -78,8 +79,8 @@ export function mountLibrary(app, root) {
       for (const f of files) {
         try {
           const buf = await app.engine.decode(await f.arrayBuffer());
-          const bar = barSec(app.session.bpm), bars = Math.max(1, Math.round(Math.min(buf.duration, 8 * bar) / bar));
-          LIBRARY.audio.push({ name: f.name.replace(/\.[^.]+$/, ''), buf, bpm: app.session.bpm * bar * bars / buf.duration });
+          const bars = loopBars(buf.duration, app.session.bpm);
+          LIBRARY.audio.push({ name: f.name.replace(/\.[^.]+$/, ''), buf, bars, bpm: 240 * bars / buf.duration });
           toast('Importado: ' + f.name);
         } catch { toast('No se pudo leer ' + f.name); }
       }
