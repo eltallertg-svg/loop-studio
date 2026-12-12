@@ -58,12 +58,12 @@ const tick = () => new Promise(r => setTimeout(r, 0));
  * channels: [Float32Array] (1 o 2). Devuelve [{key, name, channels}] con las pistas separadas.
  * En mono no se puede aislar la voz: salen Batería, Bajo y Armonía.
  */
-export async function separate(channels, sr, onProgress = () => {}) {
+export async function separate(channels, sr, onProgress = () => {}, opts = {}) {
   const len = channels[0].length;
   // estéreo de verdad: los dos canales no son (casi) iguales
   let mid = 0, side = 0;
   if (channels.length > 1) for (let i = 0; i < len; i += 4) { const l = channels[0][i], r = channels[1][i]; mid += (l + r) ** 2; side += (l - r) ** 2; }
-  const stereo = channels.length > 1 && side > mid * .01;
+  const stereo = channels.length > 1 && (opts.stereo ?? side > mid * .01);
   const mono = stereo ? Float32Array.from(channels[0], (v, i) => (v + channels[1][i]) / 2) : channels[0];
   onProgress(.05); await tick();
   const specs = channels.map(stft), M = stft(mono), F = M.frames;
@@ -109,5 +109,37 @@ export async function separate(channels, sr, onProgress = () => {}) {
     out.push({ key, name: names[key], channels: chans });
     onProgress(.75 + .25 * out.length / keys.length); await tick();
   }
+  return out;
+}
+
+/** ¿Estéreo de verdad? (los dos canales no son casi iguales) */
+function isStereo(channels) {
+  if (channels.length < 2) return false;
+  let mid = 0, side = 0;
+  for (let i = 0; i < channels[0].length; i += 4) { const l = channels[0][i], r = channels[1][i]; mid += (l + r) ** 2; side += (l - r) ** 2; }
+  return side > mid * .01;
+}
+
+/** Separa una canción larga por trozos de `win` segundos que se solapan `overlap` y se funden. */
+export async function separateLong(channels, sr, onProgress = () => {}, { win = 10, overlap = 1 } = {}) {
+  const len = channels[0].length, W = Math.round(win * sr), O = Math.round(overlap * sr), step = W - O;
+  if (len <= W) return separate(channels, sr, onProgress);
+  const stereo = isStereo(channels), count = Math.ceil((len - O) / step);
+  let out = null;
+  for (let w = 0; w < count; w++) {
+    const a = w * step, b = Math.min(len, a + W);
+    const part = await separate(channels.map(c => c.subarray(a, b)), sr, p => onProgress((w + p) / count), { stereo });
+    if (!out) out = part.map(st => ({ ...st, channels: st.channels.map(() => new Float32Array(len)) }));
+    part.forEach((st, k) => st.channels.forEach((d, c) => {
+      const dst = out[k].channels[c];
+      for (let i = 0; i < d.length; i++) {
+        let g = 1;
+        if (w > 0 && i < O) g = i / O;                                // entra fundiéndose
+        if (w < count - 1 && i >= d.length - O) g = (d.length - i) / O; // sale fundiéndose
+        dst[a + i] += d[i] * g;
+      }
+    }));
+  }
+  onProgress(1);
   return out;
 }

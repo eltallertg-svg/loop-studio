@@ -48,3 +48,23 @@ test('un estéreo con los dos canales iguales se trata como mono (sin pista de V
   assert.deepEqual(stems.map(s => s.name), ['Batería', 'Bajo', 'Armonía']);
   assert.equal(stems[0].channels.length, 2);
 });
+
+import { separateLong } from '../js/desk/separate.js';
+test('separateLong keeps length and sums back', async () => {
+  const sr = 8000, n = sr * 50;
+  let seed = 5; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 * 2 - 1; };
+  const L = new Float32Array(n), R = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const c = .3 * Math.sin(2 * Math.PI * 220 * i / sr), w = .2 * Math.sin(2 * Math.PI * 660 * i / sr); L[i] = c + w; R[i] = c - w; }
+  for (let t = .25; t < 50; t += .5) { const o = Math.round(t * sr); for (let i = 0; i < 400 && o + i < n; i++) { const v = rnd() * Math.exp(-i / 80) * .5; L[o + i] += v; R[o + i] += v; } }
+  let calls = 0;
+  const stems = await separateLong([L, R], sr, () => calls++, { win: 20, overlap: 2 });
+  assert.deepEqual(stems.map(s => s.name), ['Batería', 'Bajo', 'Voz', 'Resto']);
+  stems.forEach(s => s.channels.forEach(ch => assert.equal(ch.length, n)));
+  for (const sec of [5, 19, 19.5, 20, 37, 45]) {
+    let err = 0;
+    for (let i = Math.round(sec * sr) - 200; i < Math.round(sec * sr) + 200; i++)
+      for (const c of [0, 1]) err = Math.max(err, Math.abs(stems.reduce((s, st) => s + st.channels[c][i], 0) - [L, R][c][i]));
+    assert.ok(err < 1e-3, `suma en ${sec}s: ${err}`);
+  }
+  assert.ok(calls >= 3);
+});
