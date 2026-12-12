@@ -171,3 +171,18 @@ test('recording into a demo pad survives save and reload', () => {
   const back = fromProject(doc, audios).session.tracks.find(x => x.type === 'pads');
   assert.equal(back.banks[0][0].buf, rec); assert.equal(back.banks[0][0].gen, undefined); assert.equal(back.banks[0][0].c, t.banks[0][0].c);
 });
+
+test('una canción importada y un loop de varios compases se guardan enteros', () => {
+  const s = demo(), t = makeTrack({ type: 'audio', name: 'Mi tema', c: '--blue' });
+  t.cells[0] = { name: 'Mi tema', buf: fakeBuf(.3), bpm: 95.9, off: .383, bars: 72, long: true };
+  t.cells[1] = { name: 'Loop', buf: fakeBuf(.1), bpm: 120, bars: 4 };
+  s.tracks.push(t); s.song.lanes[t.id] = Array(s.song.bars).fill(-1); paint(s.song, t, 0, 0); paint(s.song, t, 1, 0);
+  const { doc, audios } = toProject(s, [{ name: 'Mío', bpm: 90, bars: 3, buf: fakeBuf(.2) }]);
+  const { session, myAudio } = fromProject(JSON.parse(JSON.stringify(doc)), audios);
+  const n = session.tracks.at(-1);
+  assert.deepEqual({ ...n.cells[0], buf: 0 }, { name: 'Mi tema', buf: 0, bpm: 95.9, off: .383, bars: 72, long: true });
+  assert.equal(n.cells[1].bars, 4);
+  assert.ok(Math.abs(n.cells[0].buf.getChannelData()[0] - .3) < 1e-6);
+  assert.deepEqual(session.song.lanes[n.id].slice(0, 3), [0, 0, -1]);
+  assert.equal(myAudio[0].bars, 3);
+});

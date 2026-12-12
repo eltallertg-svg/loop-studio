@@ -40,7 +40,7 @@ export function toProject(session, myAudio = []) {
       if (t.pads) o.pads = Object.fromEntries(Object.entries(t.pads).filter(([, p]) => p && p.buf).map(([k, p]) => [k, withAudio(p, ref)]));
       return o;
     }),
-    myAudio: myAudio.map(a => ({ name: a.name, bpm: a.bpm, audio: ref(a.buf) })),
+    myAudio: myAudio.map(a => ({ name: a.name, bpm: a.bpm, ...(a.bars ? { bars: a.bars } : {}), audio: ref(a.buf) })),
   };
   return { doc, audios };
 }
@@ -67,7 +67,7 @@ export function fromProject(doc, audios) {
     mastering: { ...doc.mastering, busy: false },
     song: doc.song,
   };
-  const myAudio = (doc.myAudio || []).map(a => ({ name: a.name, bpm: a.bpm, buf: audios.get(a.audio) })).filter(a => a.buf);
+  const myAudio = (doc.myAudio || []).map(a => ({ name: a.name, bpm: a.bpm, ...(a.bars ? { bars: a.bars } : {}), buf: audios.get(a.audio) })).filter(a => a.buf);
   return { session, myAudio };
 }
 
